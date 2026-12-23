@@ -206,6 +206,7 @@ def test_backup_can_be_switched_off_for_one_reply(expected):
 
 
 def test_closed_router_starts_no_new_workers(expected):
+    before = set(multiprocessing.active_children())  # A router shared by other tests may be running.
     router = Router(make_varied_model, target=faulty_serve)
     stream = router.stream(PROMPT, LIMIT)
     assert next(stream) == expected[0]
@@ -213,4 +214,4 @@ def test_closed_router_starts_no_new_workers(expected):
     for reply in (stream, router.stream(PROMPT, LIMIT)):
         with pytest.raises(ReplyFailed, match="closed"):
             list(reply)
-    assert router.workers == [] and multiprocessing.active_children() == []
+    assert router.workers == [] and set(multiprocessing.active_children()) == before
