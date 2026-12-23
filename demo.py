@@ -24,6 +24,7 @@ def main():
     parser.add_argument("--prompt", default=PROMPT)
     parser.add_argument("--max-new-tokens", type=int, default=300)
     parser.add_argument("--kill-after", type=int, metavar="N", help="kill the active worker after N tokens")
+    parser.add_argument("--no-backup", action="store_true", help="recover by rereading instead of from the KV backup")
     parser.add_argument("--check", action="store_true", help="repeat the reply without a crash and compare")
     args = parser.parse_args()
 
@@ -34,7 +35,8 @@ def main():
         print(f"\n{YELLOW}[{message}]{RESET}" if streaming else f"{DIM}{message}{RESET}", flush=True)
 
     print("Starting two workers...")
-    with Router(partial(load_model, shared_weights_dir()), tokenizer=tokenizer, notify=notify) as router:
+    with Router(partial(load_model, shared_weights_dir()), tokenizer=tokenizer, notify=notify,
+                backup=not args.no_backup) as router:
         router.wait_ready()
         stream = router.stream_text(args.prompt, args.max_new_tokens, END_OF_TEXT)
         pieces = [next(stream)]
@@ -55,7 +57,8 @@ def main():
         print("\n")
         for death in crashes:
             if death.pause is not None:
-                print(f"Worker {death.pid} died after {death.logged} tokens. The reply paused for {death.pause:.2f} s.")
+                print(f"Worker {death.pid} died after {death.logged} tokens. The reply paused for {death.pause:.2f} s, "
+                      f"with {death.restored} tokens restored and {death.reread} processed again.")
         if not crashes:
             print("No worker died during the reply.")
         router.wait_ready()
