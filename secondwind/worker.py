@@ -2,9 +2,11 @@
 import os
 import signal
 
+import torch
+
 from secondwind.cpu import configure_cpu
 from secondwind.generate import generate
-from secondwind.kv_copy import open_backup
+from secondwind.kv_copy import checksums, open_backup
 from secondwind.protocol import Done, Failed, Ready, Started, Token
 
 
@@ -14,15 +16,31 @@ def serve(load, commands, events):
     configure_cpu()
     model = load()
     spec = model.cache_spec()
-    # Warm up before reporting ready, so a takeover does not pay for first-use costs.
-    for _ in generate(model, [0], 2):
-        pass
+    warm_up(model, spec)
     try:
         events.send(Ready(os.getpid(), spec))
         while True:
             answer(model, spec, commands.recv(), events)
     except (EOFError, BrokenPipeError):
         return  # The router is gone.
+
+
+def warm_up(model, spec):
+    """Do once what either kind of recovery does, so that a takeover pays no first-use costs.
+
+    It is the same with and without a backup: a long first pass, a one-token pass, and a
+    round trip of the KV cache through CPU memory.
+    """
+    on_gpu = model.model.embed_tokens.weight.device.type == "cuda"
+    length = min(1024, model.max_positions - 1) if on_gpu else 8
+    cache = model.create_cache(length + 1)
+    for _ in generate(model, [0] * length, 2, cache=cache):
+        pass
+    if spec is not None:
+        with torch.inference_mode():
+            records = cache.records(0, length)
+            checksums(records, torch.zeros(length, dtype=torch.int64), 0)
+            model.create_cache(length).load_prefix(records.cpu())
 
 
 def answer(model, spec, request, events):

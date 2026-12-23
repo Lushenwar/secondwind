@@ -20,6 +20,7 @@ Points that need a backup, at the save that follows the computation of token `in
 If SECONDWIND_TEST_LOG names a file, every attempt appends [attempt, positions in its first
 forward pass]. That counts what really entered the model, whatever the worker claims.
 """
+import itertools
 import json
 import os
 import signal
@@ -29,6 +30,14 @@ from multiprocessing.reduction import ForkingPickler
 from secondwind.kv_copy import KVBackup
 from secondwind.protocol import Done, Token
 from secondwind.worker import serve
+
+
+_nonce = itertools.count()
+
+
+def fault(*kills):
+    """A request ID that tells the worker where to die. The nonce keeps it unique."""
+    return json.dumps({"kill": kills, "nonce": next(_nonce)})
 
 
 def die():

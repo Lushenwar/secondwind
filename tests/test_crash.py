@@ -2,30 +2,21 @@
 
 Every test here runs twice: without a KV backup (reread) and with one (backup).
 """
-import json
 import os
 import random
 import signal
-import time
+from functools import partial
 
 import pytest
 
-from faulty_worker import faulty_serve
+from faulty_worker import fault, faulty_serve
+from random_kills import random_kills
 from resume_check import run
 from secondwind.router import MAX_ATTEMPTS, ReplyFailed, Router
 from tiny import make_varied_model
 
 PROMPT = [3, 1, 4, 1, 5, 9, 2, 6]
 LIMIT = 30
-
-
-def fault(*kills):
-    """A request ID that tells faulty_worker where to die. The nonce keeps it unique."""
-    fault.count += 1
-    return json.dumps({"kill": kills, "nonce": fault.count})
-
-
-fault.count = 0
 
 
 @pytest.fixture(scope="module")
@@ -160,24 +151,54 @@ def test_workers_that_cannot_start_give_a_clear_error(backup):
 def test_random_kills(model, part, backup):
     """25 kills per part, 100 in all for each mode. The parts are independent, so they can run side by side."""
     rng = random.Random(20261222 + part)
-    points = ["start", "reread", "unsent", "half_header", "half_body", "sent", "no_done", "outside"]
-    if backup:
-        points += ["mid_copy", "unpublished"]
+
+    def make_prompt(rng):
+        return [rng.randrange(256) for _ in range(rng.randrange(1, 40))]
+
     with Router(make_varied_model, target=faulty_serve, backup=backup) as router:
-        for _ in range(25):
-            prompt = [rng.randrange(256) for _ in range(rng.randrange(1, 40))]
-            limit = rng.randrange(1, 60)
-            point, index = rng.choice(points), rng.randrange(limit)
-            delay = rng.random() * 0.005
-            name = fault((1, point, index)) if point != "outside" else None
-            tokens, victim = [], None
-            for token in router.stream(prompt, limit, request_id=name):
-                tokens.append(token)
-                if point == "outside" and len(tokens) == index + 1:
-                    time.sleep(delay)
-                    victim = next(worker for worker in router.workers if worker.pid == router.active_pid)
-                    os.kill(victim.pid, signal.SIGKILL)
-            if victim is not None:
-                victim.process.join()  # Do not let one kill overlap the next reply's kill.
-            assert tokens == run(model, prompt, limit)[0], f"{point} at {index}, prompt {prompt}"
+        for reply in random_kills(router, rng, 25, make_prompt, 60, backup):
+            assert reply.tokens == run(model, reply.prompt, reply.limit)[0], f"{reply.where}, prompt {reply.prompt}"
         assert_killed(router, 25)
+
+
+def logged_load(path, name):
+    with open(path, "a", encoding="utf-8") as log:
+        log.write(name)
+    return make_varied_model()
+
+
+@BACKUP
+def test_each_slot_keeps_its_own_load_function(tmp_path, expected, backup):
+    """This is what puts each worker, and its replacement, on its own GPU."""
+    log = tmp_path / "loads"
+    with Router([partial(logged_load, log, "a"), partial(logged_load, log, "b")], backup=backup) as router:
+        router.wait_ready()
+        assert sorted(log.read_text()) == ["a", "b"]
+        for _ in range(3):
+            tokens = []
+            for token in router.stream(PROMPT, LIMIT):
+                tokens.append(token)
+                if len(tokens) == 5:
+                    slot = next(worker.slot for worker in router.workers if worker.pid == router.active_pid)
+                    os.kill(router.active_pid, signal.SIGKILL)
+            assert tokens == expected
+            router.wait_ready()
+            assert log.read_text()[-1] == "ab"[slot]
+            assert sorted(worker.slot for worker in router.workers) == [0, 1]
+
+
+def test_wrong_number_of_load_functions_is_rejected():
+    with pytest.raises(ValueError, match="load function"):
+        Router([make_varied_model] * 3)
+
+
+def test_backup_can_be_switched_off_for_one_reply(expected):
+    with Router(make_varied_model, target=faulty_serve) as router:
+        for use_backup in (False, True, False):
+            router.wait_ready()
+            router.deaths.clear()
+            router.use_backup = use_backup
+            assert list(router.stream(PROMPT, LIMIT, request_id=fault((1, "sent", 9)))) == expected
+            death = router.deaths[0]
+            assert (death.restored > 0) == use_backup
+            assert death.last_token_at <= death.detected_at <= death.started_at <= death.resumed_at

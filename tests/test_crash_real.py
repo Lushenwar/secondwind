@@ -1,19 +1,18 @@
 """kill -9 with the real tokenizer and the real model."""
 import os
 import signal
-from functools import partial
 from types import SimpleNamespace
 
 import pytest
 import torch
 from tokenizers import Tokenizer
 
-from faulty_worker import faulty_serve
+from conftest import HF, real_load
+from faulty_worker import fault, faulty_serve
 from resume_check import NEW_TOKENS
 from secondwind.router import Router
-from secondwind.shared_weights import shared_weights_dir
-from secondwind.weights import load_model, model_dir
-from test_crash import assert_killed, fault
+from secondwind.weights import model_dir
+from test_crash import assert_killed
 from test_detokenizer import byte_ids
 
 pytestmark = pytest.mark.real_weights
@@ -34,6 +33,7 @@ class ScriptedModel(torch.nn.Module):
         self.prompt_length = len(tokenizer.encode("Hi").ids)
         self.model = torch.nn.Module()
         self.model.embed_tokens = torch.nn.Embedding(1, 1)
+        self.max_positions = 32768
         self.model.layers = torch.nn.ModuleList([torch.nn.Identity(), torch.nn.Identity()])
 
     def create_cache(self, capacity):
@@ -62,7 +62,7 @@ def test_character_split_by_a_crash_prints_whole(byte):
 
 @pytest.fixture(scope="module", params=[False, True], ids=["reread", "backup"])
 def real_router(request):
-    with Router(partial(load_model, shared_weights_dir()), backup=request.param) as router:
+    with Router(real_load(), target=faulty_serve, backup=request.param) as router:
         yield router
 
 
@@ -86,3 +86,16 @@ def test_real_model_survives_kill_and_matches_hugging_face(real_router, case, ki
         assert death.reread <= 2  # The last token, plus one if the kill interrupted a save.
     assert death.was_active and death.pause > 0
     assert_killed(real_router, 1)
+
+
+@pytest.mark.parametrize("kills", [
+    [(1, "unsent", 0)], [(1, "sent", 20)], [(1, "mid_copy", 20)], [(1, "sent", 20), (2, "reread", 0)],
+], ids=["before_first_token", "mid_reply", "mid_copy", "during_recovery"])
+def test_real_model_survives_a_kill_at(real_router, kills):
+    if real_router.backup_pid is None and kills[0][1] == "mid_copy":
+        kills = [(1, "unsent", 20)]  # Without a backup nothing is copied: die at the same moment.
+    real_router.wait_ready()
+    real_router.deaths.clear()
+    case = HF["cases"][2]
+    assert list(real_router.stream(case["prompt_ids"], NEW_TOKENS, request_id=fault(*kills))) == case["output_ids"]
+    assert_killed(real_router, len(kills))

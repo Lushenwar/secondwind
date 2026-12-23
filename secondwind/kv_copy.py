@@ -1,9 +1,28 @@
 """The worker's side of a KV backup: check it, restore from it, and append to it."""
+from functools import lru_cache
 from multiprocessing.shared_memory import SharedMemory
 
 import torch
 
 from secondwind.backup import Layout, Segment, make_metadata
+
+
+@lru_cache
+def _factors(count, device):
+    # Powers of an odd number are odd, so changing any single word changes the sum.
+    return torch.full((count,), 0x9E3779B97F4A7C1, dtype=torch.int64, device=device).cumprod(0)
+
+
+def checksums(records, tokens, start):
+    """One 64-bit sum per position over its KV bytes, its index and its token, on the records' device.
+
+    Index and token are included so a valid record in the wrong place is caught. This
+    finds accidents, such as a torn copy. It is no protection against a forger.
+    """
+    words = records.flatten(1).view(torch.int64)
+    factors = _factors(words.shape[1] + 2, records.device)
+    positions = torch.arange(start + 1, start + 1 + len(records), device=records.device)
+    return ((words * factors[2:]).sum(1) + positions * factors[0] + tokens.to(records.device) * factors[1]).cpu()
 
 
 class KVBackup:
@@ -19,7 +38,7 @@ class KVBackup:
         # to clean up, although only the backup process may remove it.
         self.segment = Segment(SharedMemory(name, track=False))
         self.capacity = capacity
-        self.tokens = self.checksums = self.records = self.words = None
+        self.tokens = self.checksums = self.records = None
         try:
             found, wanted = self.segment.read_metadata(), make_metadata(request_id, spec, capacity)
             if found != wanted:
@@ -37,22 +56,9 @@ class KVBackup:
             self.tokens = view(layout.tokens, 8 * capacity, torch.int64)
             self.checksums = view(layout.checksums, 8 * capacity, torch.int64)
             self.records = view(layout.records, size, getattr(torch, spec["dtype"])).view(capacity, *spec["record_shape"])
-            self.words = view(layout.records, size, torch.int64).view(capacity, -1)
-            # Powers of an odd number are odd, so changing any single word changes the sum.
-            self.factors = torch.full((self.words.shape[1] + 2,), 0x9E3779B97F4A7C1 | 1, dtype=torch.int64).cumprod(0)
         except BaseException:
             self.close()
             raise
-
-    def _checksums(self, start, end):
-        """One 64-bit sum per position over its KV bytes, its index and its token.
-
-        Index and token are included so a valid record in the wrong place is caught. This
-        finds accidents, such as a torn copy. It is no protection against a forger.
-        """
-        positions = torch.arange(start, end)
-        return ((self.words[start:end] * self.factors[2:]).sum(1)
-                + (positions + 1) * self.factors[0] + self.tokens[start:end] * self.factors[1])
 
     def restore(self, token_ids, cache):
         """Load the usable prefix into an empty cache and return its length.
@@ -67,11 +73,13 @@ class KVBackup:
         count = min(committed, len(token_ids) - 1)
         if self.tokens[:count].tolist() != token_ids[:count]:
             raise ValueError("backup holds different tokens")
-        damaged = (self._checksums(0, count) != self.checksums[:count]).nonzero()
+        # Checked after the copy to the model's device, where it is fast and also covers that copy.
+        records = self.records[:count].to(cache.device)
+        damaged = (checksums(records, self.tokens[:count], 0) != self.checksums[:count]).nonzero()
         if len(damaged):
             raise ValueError(f"backup is damaged at position {int(damaged[0])}")
         if count:
-            cache.load_prefix(self.records[:count])
+            cache.load_prefix(records)
         # From here on this worker owns the tail. Do not advertise positions it will rewrite.
         self.publish(count)
         return count
@@ -84,16 +92,19 @@ class KVBackup:
 
     def write(self, token_ids, cache, start, end):
         # cache.records packs all layers into one block first, so a GPU needs one transfer.
-        self.records[start:end].copy_(cache.records(start, end))
+        records = cache.records(start, end)
+        self.records[start:end].copy_(records)
         self.tokens[start:end] = torch.tensor(token_ids[start:end])
-        self.checksums[start:end] = self._checksums(start, end)
+        if end - start == 1:
+            records = self.records[start:end]  # For one position a GPU would only add latency.
+        self.checksums[start:end] = checksums(records, self.tokens[start:end], start)
 
     def publish(self, count):
         self.segment.committed = count
 
     def close(self):
         # Shared memory cannot be unmapped while a tensor still points into it.
-        self.tokens = self.checksums = self.records = self.words = None
+        self.tokens = self.checksums = self.records = None
         self.segment.close()
 
 

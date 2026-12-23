@@ -8,7 +8,7 @@ SPLITS = (0, 1, 7, 25, 49)
 def run(model, prompt_ids, count):
     """Return the greedy tokens and the logits row behind each one."""
     steps = list(generate(model, prompt_ids, count))
-    return [token for token, _ in steps], [logits for _, logits in steps]
+    return [token for token, _ in steps], [logits.float().cpu() for _, logits in steps]
 
 
 def top2_gap(logits):

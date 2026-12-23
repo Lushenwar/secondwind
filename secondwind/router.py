@@ -26,7 +26,8 @@ class ReplyFailed(RuntimeError):
 class WorkerHandle:
     """A worker process and the router's ends of its two one-way pipes."""
 
-    def __init__(self, target, load):
+    def __init__(self, target, load, slot):
+        self.slot = slot
         # spawn starts a clean interpreter that receives only its own pipe ends. With fork,
         # a worker would inherit the other's pipe and hide its death from the router.
         context = multiprocessing.get_context("spawn")
@@ -58,9 +59,11 @@ class Death:
     pid: int
     exitcode: int
     was_active: bool
+    slot: int
     logged: int                      # tokens the user had when the worker died
-    detected_at: float
+    detected_at: float               # when its pipe reported the end
     last_token_at: float | None = None
+    started_at: float | None = None  # the next worker had the backup loaded, or went without
     resumed_at: float | None = None  # first token from the worker that took over
     restored: int | None = None      # positions that worker took from the backup
     reread: int | None = None        # positions it had to process again
@@ -74,8 +77,17 @@ class Death:
 
 
 class Router:
+    """`load` returns the model and runs in each worker. Give one per worker to use two GPUs.
+
+    `use_backup` may be changed between replies. It needs `backup=True` to have an effect.
+    """
+
     def __init__(self, load, *, tokenizer=None, target=serve, backup=True, notify=lambda message: None):
-        self._load, self._target, self._notify = load, target, notify
+        self._loads = list(load) if isinstance(load, (list, tuple)) else [load] * WORKERS
+        if len(self._loads) != WORKERS:
+            raise ValueError(f"Need one load function or {WORKERS}")
+        self._target, self._notify = target, notify
+        self.use_backup = backup
         self._tokenizer = tokenizer
         self._ids = itertools.count(1)
         self._failed_starts = 0
@@ -158,7 +170,8 @@ class Router:
         while True:
             if self._active is None:
                 self._dispatch(reply)
-            self._refill()  # After the dispatch: the user is waiting, a replacement can wait.
+            if crash is None or self._active is None:
+                self._refill()  # Not during a recovery: the user is waiting, a replacement can wait.
             worker, message = self._next_event()
             if message is None:
                 death = self._bury(worker, reply)
@@ -171,6 +184,7 @@ class Router:
                     death.last_token_at, crash = last_token_at, death
             elif isinstance(message, Started):
                 if crash is not None and reply.is_current(message):
+                    crash.started_at = time.monotonic()
                     crash.restored, crash.note = message.restored, message.note
                     crash.reread = len(reply.prompt_ids) + len(reply.tokens) - message.restored
                     self._notify(f"worker {worker.pid} restored {crash.restored} tokens from the backup"
@@ -209,7 +223,7 @@ class Router:
 
     def _open_backup(self, reply, worker):
         """Return the name of the chat's segment, or None to go on without a backup."""
-        if self._backup is None or worker.spec is None:
+        if self._backup is None or not self.use_backup or worker.spec is None:
             return None
         if not self._backup.alive():
             self._replace_backup()
@@ -262,7 +276,7 @@ class Router:
 
     def _bury(self, worker, reply=None):
         detected_at = time.monotonic()
-        death = Death(worker.pid, worker.reap(), worker is self._active,
+        death = Death(worker.pid, worker.reap(), worker is self._active, worker.slot,
                       len(reply.tokens) if reply else 0, detected_at)
         self.deaths.append(death)
         self._notify(f"worker {worker.pid} died (exit code {death.exitcode})")
@@ -274,5 +288,6 @@ class Router:
         return death
 
     def _refill(self):
-        while len(self.workers) < WORKERS:
-            self.workers.append(WorkerHandle(self._target, self._load))
+        """Start a worker in every empty slot. A slot keeps its load function, and so its GPU."""
+        for slot in sorted(set(range(WORKERS)) - {worker.slot for worker in self.workers}):
+            self.workers.append(WorkerHandle(self._target, self._loads[slot], slot))

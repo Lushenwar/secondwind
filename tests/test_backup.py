@@ -12,13 +12,13 @@ from pathlib import Path
 import pytest
 import torch
 
-from faulty_worker import faulty_serve
+from faulty_worker import fault, faulty_serve
 from resume_check import run
 from secondwind.backup import Layout, Open, Segment, create_segment, make_metadata
-from secondwind.kv_copy import KVBackup, open_backup
+from secondwind.kv_copy import KVBackup, checksums, open_backup
 from secondwind.protocol import Request
 from secondwind.router import ReplyFailed, Router
-from test_crash import LIMIT, PROMPT, assert_killed, fault
+from test_crash import LIMIT, PROMPT, assert_killed
 from tiny import make_varied_model
 
 CAPACITY = len(PROMPT) + LIMIT - 1
@@ -170,7 +170,8 @@ def test_any_flipped_bit_changes_the_checksum(filled, model, byte):
     for bit in (0, 7):
         segment.shm.buf[layout.records + 5 * size + byte % size] ^= 1 << bit
         backup = attach(segment, model)
-        assert (backup._checksums(0, len(ids)) != backup.checksums[:len(ids)]).nonzero().tolist() == [[5]]
+        found = checksums(backup.records[:len(ids)], backup.tokens[:len(ids)], 0)
+        assert (found != backup.checksums[:len(ids)]).nonzero().tolist() == [[5]]
         backup.close()
         segment.shm.buf[layout.records + 5 * size + byte % size] ^= 1 << bit
 
