@@ -1,4 +1,4 @@
-"""A worker process: loads the model, then answers one request at a time."""
+"""A worker process: loads the model, then writes many chats at once."""
 import os
 import signal
 
@@ -6,9 +6,12 @@ import torch
 
 from secondwind import heartbeat as heartbeats
 from secondwind.cpu import configure_cpu
+from secondwind.engine import Engine
 from secondwind.generate import generate
-from secondwind.kv_copy import checksums, open_backup
-from secondwind.protocol import Done, Failed, Ready, Started, Token
+from secondwind.kv_copy import checksums, open_backup, save_all
+from secondwind.protocol import Cancel, Done, Failed, Ready, Started, Token
+
+PASS_TOKENS = 32768  # padded prompt tokens in one pass, so that many long prompts cannot use up the memory
 
 
 def serve(load, commands, events, heartbeat):
@@ -22,8 +25,7 @@ def serve(load, commands, events, heartbeat):
     warm_up(model, spec)
     try:
         events.send(Ready(os.getpid(), spec))
-        while True:
-            answer(model, spec, commands.recv(), events)
+        Worker(model, spec, commands, events).run()
     except (EOFError, BrokenPipeError):
         return  # The router is gone.
 
@@ -46,37 +48,111 @@ def warm_up(model, spec):
             model.create_cache(length).load_prefix(records.cpu())
 
 
-def answer(model, spec, request, events):
-    name = request.request_id, request.attempt
-    index = len(request.logged)
-    token_ids = request.prompt_ids + request.logged
-    remaining = request.max_new_tokens - index
-    backup = None
-    try:
-        cache = model.create_cache(len(token_ids) + remaining - 1)
-        backup, restored, note = open_backup(request, spec, token_ids, cache)
-        events.send(Started(*name, restored, note))
-        # Processing the rest of prompt + logged tokens rebuilds what the backup did not have.
-        # The first output is the next new token, so nothing is sent twice.
-        for token, _ in generate(model, token_ids, remaining, request.stop_id, cache):
-            if backup is not None:
-                try:
-                    backup.save(token_ids, cache)
-                except torch.OutOfMemoryError:
-                    # The reply matters more. What was published before stays valid for a restore.
-                    backup.close()
-                    backup = None
-            # Sent only after the backup, so every token the user has seen can be restored.
-            events.send(Token(*name, index, token))
-            token_ids.append(token)
-            index += 1
-    except OSError:
-        raise
-    except Exception as error:
+class Chat:
+    """What the worker knows about one chat. A row exists once the chat has been started."""
+
+    def __init__(self, request):
+        self.request = request
+        self.name = request.request_id, request.attempt
+        self.token_ids = request.prompt_ids + request.logged
+        self.index = len(request.logged)
+        self.row = self.backup = None
+
+    @property
+    def pending(self):
+        """Tokens the model has not processed. Never empty: the newest token is always one of them."""
+        return self.token_ids[self.row.length:]
+
+
+class Worker:
+    """Each round starts new chats, runs one prompt pass if there is one to do, and gives every chat a token.
+
+    So a chat joins at the next round and leaves as soon as it is done, without waiting for the others.
+    """
+
+    def __init__(self, model, spec, commands, events):
+        self.engine, self.spec = Engine(model), spec
+        self.commands, self.events = commands, events
+        self.chats = []  # in the order they arrived
+
+    def run(self):
+        while True:
+            self.receive()
+            self.start_chats()
+            prompts = []
+            for chat in self.chats:
+                if chat.row is not None and len(chat.pending) > 1:
+                    longest = max(len(other.pending) for other in [*prompts, chat])
+                    if prompts and longest * (len(prompts) + 1) > PASS_TOKENS:
+                        break
+                    prompts.append(chat)
+            self.step(prompts)
+            self.step([chat for chat in self.chats if chat.row is not None and len(chat.pending) == 1])
+
+    def receive(self):
+        """Take every message that is waiting. Sleep only if there is nothing else to do."""
+        while not self.chats or self.commands.poll(0):
+            message = self.commands.recv()
+            if isinstance(message, Cancel):
+                for chat in [chat for chat in self.chats if chat.name == message]:
+                    self.drop(chat)
+            else:
+                self.chats.append(Chat(message))
+
+    def start_chats(self):
+        """Open rows and load backups, up to PASS_TOKENS per round, so that running chats keep going."""
+        budget = PASS_TOKENS
+        for chat in [chat for chat in self.chats if chat.row is None]:
+            if budget < PASS_TOKENS and len(chat.token_ids) > budget:
+                return
+            budget -= len(chat.token_ids)
+            request = chat.request
+            try:
+                chat.row = self.engine.open(len(request.prompt_ids) + request.max_new_tokens - 1)
+                chat.backup, restored, note = open_backup(request, self.spec, chat.token_ids, chat.row)
+            except OSError:
+                raise
+            except Exception as error:
+                self.fail(chat, error)
+            else:
+                self.events.send(Started(*chat.name, restored, note))
+
+    def step(self, chats):
+        """One pass for these chats: process what is pending, save it, send one new token each."""
+        if not chats:
+            return
+        try:
+            tokens = self.engine.forward([(chat.row, chat.pending) for chat in chats]).argmax(-1).tolist()
+        except OSError:
+            raise
+        except Exception as error:
+            if len(chats) == 1:
+                return self.fail(chats[0], error)
+            for chat in chats:  # Only the chat that causes the error may pay for it.
+                self.step([chat])
+            return
+        # Sent only after the backup, so every token the user has seen can be restored.
+        saving = [chat for chat in chats if chat.backup is not None]
+        for chat, saved in zip(saving, save_all([(chat.backup, chat.token_ids, chat.row) for chat in saving])):
+            if not saved:  # The reply matters more. What was published before stays valid for a restore.
+                chat.backup.close()
+                chat.backup = None
+        for chat, token in zip(chats, tokens):
+            self.events.send(Token(*chat.name, chat.index, token))
+            chat.token_ids.append(token)
+            chat.index += 1
+            if token == chat.request.stop_id or chat.index == chat.request.max_new_tokens:
+                self.drop(chat)
+                self.events.send(Done(*chat.name, chat.index))
+
+    def fail(self, chat, error):
+        self.drop(chat)
         # Kept short: a pipe delivers up to 4096 bytes whole or not at all, even if we freeze here.
-        events.send(Failed(*name, f"{type(error).__name__}: {error}"[:800]))
-    else:
-        events.send(Done(*name, index))
-    finally:
-        if backup is not None:
-            backup.close()
+        self.events.send(Failed(*chat.name, f"{type(error).__name__}: {error}"[:800]))
+
+    def drop(self, chat):
+        self.chats.remove(chat)
+        if chat.backup is not None:
+            chat.backup.close()
+        if chat.row is not None:
+            self.engine.close(chat.row)

@@ -37,6 +37,7 @@ class KVBackup:
         # track=False: with tracking, this process would register the segment as its own
         # to clean up, although only the backup process may remove it.
         self.segment = Segment(SharedMemory(name, track=False))
+        self.request_id = request_id
         self.capacity = capacity
         self.tokens = self.checksums = self.records = self.pinned = None
         try:
@@ -91,13 +92,12 @@ class KVBackup:
 
     def save(self, token_ids, cache):
         """Append the positions the cache has gained. Data first, length last."""
+        # cache.records packs all layers into one block first, so a GPU needs one transfer.
         start, end = self.segment.committed, cache.length
-        self.write(token_ids, cache, start, end)
+        self.write(token_ids, cache.records(start, end), start, end)
         self.publish(end)
 
-    def write(self, token_ids, cache, start, end):
-        # cache.records packs all layers into one block first, so a GPU needs one transfer.
-        records = cache.records(start, end)
+    def write(self, token_ids, records, start, end):
         self.records[start:end].copy_(records)
         self.tokens[start:end] = torch.tensor(token_ids[start:end])
         if end - start == 1:
@@ -114,6 +114,22 @@ class KVBackup:
             torch.cuda.cudart().cudaHostUnregister(self.pinned)
             self.pinned = None
         self.segment.close()
+
+
+def save_all(saves):
+    """Save [(backup, token IDs, row), ...] after one pass and return whether each one worked.
+
+    Each chat is written and then published on its own, so a kill in between leaves every
+    segment valid. Running out of GPU memory costs a chat its backup, never its reply.
+    """
+    saved = []
+    for backup, token_ids, row in saves:
+        try:
+            backup.save(token_ids, row)
+            saved.append(True)
+        except torch.OutOfMemoryError:
+            saved.append(False)
+    return saved
 
 
 def open_backup(request, spec, token_ids, cache):
