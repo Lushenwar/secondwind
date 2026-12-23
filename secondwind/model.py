@@ -44,11 +44,19 @@ def apply_rope(q, k, cos, sin):
     return q * cos + rotate_half(q) * sin, k * cos + rotate_half(k) * sin
 
 
-def future_mask(offset, length, *, device=None):
-    """True where a new token (row) would see a later position (column)."""
-    query_positions = torch.arange(offset, offset + length, device=device)
-    key_positions = torch.arange(offset + length, device=device)
-    return key_positions[None, :] > query_positions[:, None]
+def causal_attention(offset, length, *, device=None):
+    """Arguments that make scaled_dot_product_attention causal for `length` tokens after `offset`.
+
+    The two common cases need no mask tensor, which lets PyTorch use its fastest kernels:
+    one new token sees everything cached, and a first pass is plainly causal.
+    """
+    if length == 1:
+        return {}
+    if offset == 0:
+        return {"is_causal": True}
+    rows = torch.arange(offset, offset + length, device=device)
+    columns = torch.arange(offset + length, device=device)
+    return {"attn_mask": columns[None, :] <= rows[:, None]}
 
 
 class Attention(nn.Module):
@@ -62,7 +70,7 @@ class Attention(nn.Module):
         self.v_proj = nn.Linear(config["hidden_size"], self.num_kv_heads * self.head_dim, bias=True)
         self.o_proj = nn.Linear(self.num_heads * self.head_dim, config["hidden_size"], bias=False)
 
-    def forward(self, x, rotary, future, cache=None, layer_index=None):
+    def forward(self, x, rotary, causal, cache=None, layer_index=None):
         batch, length, _ = x.shape
         q = self.q_proj(x).view(batch, length, self.num_heads, self.head_dim).transpose(1, 2)
         k = self.k_proj(x).view(batch, length, self.num_kv_heads, self.head_dim).transpose(1, 2)
@@ -74,11 +82,8 @@ class Attention(nn.Module):
         copies = self.num_heads // self.num_kv_heads
         k = k.repeat_interleave(copies, dim=1)
         v = v.repeat_interleave(copies, dim=1)
-        scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(self.head_dim)
-        scores = scores.masked_fill(future, float("-inf"))
-        probabilities = F.softmax(scores, dim=-1, dtype=torch.float32).to(q.dtype)
-        attended = torch.matmul(probabilities, v).transpose(1, 2).contiguous()
-        return self.o_proj(attended.view(batch, length, -1))
+        attended = F.scaled_dot_product_attention(q, k, v, **causal)
+        return self.o_proj(attended.transpose(1, 2).reshape(batch, length, -1))
 
 
 class MLP(nn.Module):
@@ -102,8 +107,8 @@ class DecoderLayer(nn.Module):
         self.input_layernorm = RMSNorm(hidden, eps)
         self.post_attention_layernorm = RMSNorm(hidden, eps)
 
-    def forward(self, x, rotary, future, cache=None, layer_index=None):
-        x = x + self.self_attn(self.input_layernorm(x), rotary, future, cache=cache, layer_index=layer_index)
+    def forward(self, x, rotary, causal, cache=None, layer_index=None):
+        x = x + self.self_attn(self.input_layernorm(x), rotary, causal, cache=cache, layer_index=layer_index)
         return x + self.mlp(self.post_attention_layernorm(x))
 
 
@@ -118,12 +123,12 @@ class Decoder(nn.Module):
 
     def forward(self, token_ids, cache=None):
         hidden = self.embed_tokens(token_ids)
-        # Every layer sees the same positions, so compute the angles and mask once per call.
+        # Every layer sees the same positions, so compute the angles and masking once per call.
         offset, length = cache.length if cache is not None else 0, token_ids.shape[1]
         rotary = rope_angles(self.head_dim, self.theta, offset, length, device=hidden.device, dtype=hidden.dtype)
-        future = future_mask(offset, length, device=hidden.device)
+        causal = causal_attention(offset, length, device=hidden.device)
         for index, layer in enumerate(self.layers):
-            hidden = layer(hidden, rotary, future, cache=cache, layer_index=index)
+            hidden = layer(hidden, rotary, causal, cache=cache, layer_index=index)
         return self.norm(hidden)
 
 
@@ -146,6 +151,7 @@ class QwenForCausalLM(nn.Module):
             raise ValueError("RoPE head dimension must be even")
         self.max_positions = config["max_position_embeddings"]
         self.model = Decoder(config)
+        self.weights_checksum = None  # Set by the loader.
 
     def create_cache(self, capacity):
         """Allocate storage for one request on the model's device and dtype."""
@@ -159,17 +165,19 @@ class QwenForCausalLM(nn.Module):
     def cache_spec(self):
         """Describe the KV cache and identify the weights, for checking a backup before use.
 
-        The ID hashes every parameter's name and shape, and the values of the one-dimensional
-        ones: norms and biases from every layer, which is quick and changes with the weights.
+        The model ID is the checksum of the weights file, or of the weights themselves if
+        the model was not loaded from a file.
         """
-        digest = hashlib.sha256()
-        for name, parameter in self.named_parameters():
-            digest.update(f"{name}{tuple(parameter.shape)}".encode())
-            if parameter.ndim == 1:
-                digest.update(parameter.detach().float().cpu().numpy().tobytes())
+        model_id = self.weights_checksum
+        if model_id is None:
+            digest = hashlib.sha256()
+            for name, parameter in self.named_parameters():
+                digest.update(name.encode())
+                digest.update(parameter.detach().cpu().contiguous().view(torch.uint8).numpy().data)
+            model_id = digest.hexdigest()
         cache = self.create_cache(1)
         shape = [2, cache.num_layers, cache.num_kv_heads, cache.head_dim]
-        return {"model_id": digest.hexdigest(), "dtype": str(cache.dtype).removeprefix("torch."),
+        return {"model_id": model_id, "dtype": str(cache.dtype).removeprefix("torch."),
                 "record_shape": shape, "record_bytes": math.prod(shape) * cache.dtype.itemsize,
                 "max_positions": self.max_positions}
 
