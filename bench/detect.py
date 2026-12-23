@@ -7,7 +7,8 @@ Part 1, stages. A victim process sends a token and is SIGKILLed. This process wa
 sleeping, everything that a dying process gives away. All times are ms after the kill was sent:
   ran_until    the victim's busy main thread wrote its last timestamp (only where it spins)
   lock         the kernel marked the robust lock of the main thread: it will never run again
-  thread_file  end-of-file on a pipe held only by a small thread with its own file table
+  thread_file  end-of-file on a pipe held only by a small thread with its own file table. Only in the
+               "file thread" cases: if that thread dies last, it unmaps the memory and the pipe closes early
   unmapped     a System V segment was detached: the address space is being taken down
   high_pipe    end-of-file on a pipe with a file number above all others
   pipe         end-of-file on the event pipe, which is what the router waits for
@@ -39,7 +40,8 @@ from multiprocessing.connection import wait
 from multiprocessing.shared_memory import SharedMemory
 from multiprocessing.sharedctypes import RawArray
 
-from common import add_common_arguments, describe, fixture_cases, gpu_memory, save, weights_dir
+if __name__ != "__mp_main__":  # Victims import this file too. A bare one must stay without torch.
+    from common import add_common_arguments, describe, fixture_cases, gpu_memory, save, weights_dir
 from secondwind.backup import BackupProcess, Free, Open
 from secondwind.deathwatch import DeathWatch, hold, new_lock
 from secondwind.protocol import Done, Failed, Ready, Request, Started, Token
@@ -59,6 +61,7 @@ CPU_CASES = {
     "shared memory 512 MB": {"shared": 512},
     "32 threads": {"threads": 32},
     "500 open files": {"files": 500},
+    "file thread, 512 MB": {"private": 512, "file_thread": True},
 }
 CUDA_CASES = {
     "torch only": {"torch": True},
@@ -68,6 +71,7 @@ CUDA_CASES = {
     "cuda, 400 MB pinned": {"gpu": 1, "pinned": 400},
     "cuda, 2 GB pinned": {"gpu": 1, "pinned": 2048},
     "cuda, GPU busy": {"gpu": 1, "busy": True},
+    "cuda, file thread": {"gpu": 1, "file_thread": True},
 }
 
 
@@ -98,7 +102,7 @@ class Probes:
         libc.shmctl(self.segment, IPC_RMID, None)
 
 
-def take_up(lock, stamps, thread_pipe, high_pipe, segment):
+def take_up(lock, stamps, thread_pipe, high_pipe, segment, file_thread=False):
     """In the victim, before CUDA opens any file."""
     faulthandler.dump_traceback_later(30, exit=True)  # A victim that hangs here must not cost a paid run.
     own = threading.Event()
@@ -111,8 +115,9 @@ def take_up(lock, stamps, thread_pipe, high_pipe, segment):
         own.set()
         threading.Event().wait()
 
-    threading.Thread(target=hold_file, daemon=True).start()
-    own.wait()
+    if file_thread:
+        threading.Thread(target=hold_file, daemon=True).start()
+        own.wait()
     thread_pipe.close()
     fcntl.fcntl(high_pipe.fileno(), fcntl.F_DUPFD_CLOEXEC, 900)
     high_pipe.close()
@@ -122,7 +127,7 @@ def take_up(lock, stamps, thread_pipe, high_pipe, segment):
 
 
 def synthetic(case, probes, events, folder):
-    take_up(*probes)
+    take_up(*probes, file_thread="file_thread" in case)
     keep = []
     if "private" in case:
         memory = mmap.mmap(-1, case["private"] * MB, flags=mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS)
@@ -173,11 +178,13 @@ def synthetic(case, probes, events, folder):
         stamps[0] = time.monotonic()
 
 
-def watch(process, probes, events, timeout=20):
+def watch(process, probes, events, file_thread, timeout=20):
     """Kill the victim and record when each sign of its death appears, in ms after the kill."""
     pidfd = os.pidfd_open(process.pid)
     signs = {"thread_file": probes.thread_read.fileno(), "high_pipe": probes.high_read.fileno(),
              "pipe": events.fileno(), "exited": pidfd}
+    if not file_thread:
+        del signs["thread_file"]
     polls = {}
     for name, file in signs.items():
         polls[name] = select.poll()
@@ -187,7 +194,7 @@ def watch(process, probes, events, timeout=20):
     sent = time.monotonic()
     os.kill(process.pid, signal.SIGKILL)
     seen["kill_returned"] = time.monotonic()
-    while len(seen) < 8 and time.monotonic() - sent < timeout:
+    while time.monotonic() - sent < timeout:
         if "lock" not in seen and word[0] & OWNER_DIED:
             seen["lock"] = time.monotonic()
         if "unmapped" not in seen and probes.attached() == 0:
@@ -225,7 +232,7 @@ def stage_round(names, cases, folder):
             probes.stamps[1] = 1
             sent = events.recv()[1]
             received = time.monotonic()
-            rows.append({"case": name, "token_to_router": 1000 * (received - sent), **watch(process, probes, events)})
+            rows.append({"case": name, "token_to_router": 1000 * (received - sent), **watch(process, probes, events, "file_thread" in cases[name])})
     finally:
         for _, process, probes, events in victims:
             process.kill()
