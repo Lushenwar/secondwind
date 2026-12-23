@@ -6,7 +6,7 @@ import torch
 
 from secondwind.backup import Layout, Segment, make_metadata
 
-CHECK_AT_ONCE = 256  # positions
+CHECK_AT_ONCE = 2048  # positions
 
 
 @lru_cache
@@ -27,7 +27,7 @@ def checksums(records, tokens, start):
     factors = _factors(words.shape[1] + 2, device)
     if not isinstance(start, torch.Tensor):
         start = torch.arange(start, start + len(records))
-    # In parts, because the products take as much memory as the records.
+    # In parts, because the products take as much memory as the records. Small parts cost time.
     sums = torch.cat([(part * factors[2:]).sum(1) for part in words.split(CHECK_AT_ONCE)])
     return (sums + (start.to(device) + 1) * factors[0] + tokens.to(device) * factors[1]).cpu()
 
