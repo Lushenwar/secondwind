@@ -1,0 +1,3 @@
+# Only for bench/modal_app.py.
+-r requirements.txt
+modal==1.7.1
