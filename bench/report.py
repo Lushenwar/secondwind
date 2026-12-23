@@ -3,7 +3,7 @@
     python bench/report.py
 
 Reads results/gpu/*.json. Writes results/summary.md, the charts in results/, and the part of
-README.md between the two "results" markers, so no number there is typed by hand.
+README.md between the "headline" and "results" markers, so no number there is typed by hand.
 """
 import json
 import math
@@ -90,11 +90,11 @@ def full_table(key, setup):
 
 
 def main_table(setups):
-    fp32, bf16 = (setups["0.5B", kind, "L4", 1] for kind in ("float32", "bfloat16"))
-    lines = ["| tokens in the chat | fp32, reread | fp32, backup | bf16, reread | bf16, backup |", "|" + "---:|" * 5]
+    bf16, fp32 = (setups["0.5B", kind, "L4", 1] for kind in ("bfloat16", "float32"))
+    lines = ["| tokens in the chat | bf16, reread | bf16, backup | fp32, reread | fp32, backup |", "|" + "---:|" * 5]
     for length in lengths(fp32):
         cells = []
-        for setup in (fp32, bf16):
+        for setup in (bf16, fp32):
             middle = {mode: statistics.median(pauses(setup, length, mode)) for mode in MODES}
             for mode in MODES:
                 cells.append(f"{middle[mode]:.0f}")
@@ -159,7 +159,8 @@ def chart(title, subtitle, panels):
     return "\n".join(out) + "\n"
 
 
-def kill_table(folder=RUNS):
+def random_kill_totals(folder=RUNS):
+    """{(is bf16, has backup): [kills, replies changed, logit gaps where they changed]}"""
     totals = defaultdict(lambda: [0, 0, []])
     for path in sorted(folder.glob("kills-*.json")):
         run = json.loads(path.read_text(encoding="utf-8"))
@@ -169,11 +170,37 @@ def kill_table(folder=RUNS):
         row[0] += run["sigkills"]
         row[1] += run["changed"]
         row[2] += [reply["top2_gap"] for reply in run["replies"] if reply["changed_at"] is not None]
+    return totals
+
+
+def kill_table():
     lines = ["| dtype | recovery | SIGKILLs | replies changed | gap between the two best logits there |", "|---|---|---:|---:|---:|"]
-    for (bf16, backup), (kills, changed, gaps) in sorted(totals.items()):
+    for (bf16, backup), (kills, changed, gaps) in sorted(random_kill_totals().items()):
         lines.append(f"| {'bf16' if bf16 else 'fp32'} | {'backup' if backup else 'reread'} | {kills} | {changed} | "
                      f"{f'{min(gaps):.3g} to {max(gaps):.3g}' if gaps else '-'} |")
     return "\n".join(lines)
+
+
+def headline_block(setups):
+    """The bf16 result, because that is how the model is stored and normally run."""
+    setup, length = setups["0.5B", "bfloat16", "L4", 1], 16000
+    pause = {mode: statistics.median(pauses(setup, length, mode)) for mode in MODES}
+    totals = random_kill_totals()
+    kills, changed, _ = totals[True, False]
+    safe_kills, safe_changed, _ = totals[True, True]
+    speed = statistics.median(row["tokens_per_s"] for row in setup["speeds"])
+    short = [size for size in lengths(setup) if size < wins_from(setup)]
+    return "\n".join([
+        f"**With a {length:,}-token chat in bf16 on an NVIDIA L4, a crash pauses the reply for {pause['backup']:.0f} ms instead of "
+        f"{pause['reread']:.0f} ms.** Without a backup, the next worker has to reread the whole chat. With "
+        "one, it loads the model's KV cache, its memory of the chat, and goes on. Both times include noticing the crash.", "",
+        f"**The backup also keeps the reply the same.** After random kills in bf16, rereading changed {changed} of {kills} replies. "
+        f"The backup changed {safe_changed} of {safe_kills}. bf16 numbers are coarse, and rereading does the same sums in one big batch "
+        "instead of token by token, so the last digits round differently. When two next tokens are almost tied, that can pick the other "
+        "one, and the rest of the reply follows it. The backup puts back the exact bytes, so nothing is rounded again.", "",
+        "**What it does not do:**", "",
+        f"- It does not help short chats. Up to {short[-1]:,} tokens in bf16, both ways take about the same time.",
+        f"- It is not a fast server. It generates only about {speed:.0f} tokens per second on the L4."])
 
 
 def readme_block(setups):
@@ -193,7 +220,8 @@ def readme_block(setups):
     gaps = f" There the two best tokens were at most {max(row['top2_gap'] for row in changed):.3g} logits apart." if changed else ""
     return "\n".join([
         "![Pause after a crash against chat length](results/main.svg)", "",
-        f"Median pause in milliseconds, Qwen2.5-0.5B on one NVIDIA L4, {repeats} crashes per number:", "",
+        f"Median pause in milliseconds, Qwen2.5-0.5B on one NVIDIA L4, {repeats} crashes per number. bf16 is how the model is "
+        "stored and normally run. fp32 is slower and more exact:", "",
         main_table(setups), "",
         f"- **Finding the dead worker** takes about {detect:.0f} ms of every pause, with or without a backup.",
         f"- **Speed:** with the backup on, the median tokens per second were {statistics.median(slowdown):.1f}% lower in the middle case ({min(slowdown):.1f}% to {max(slowdown):.1f}% across lengths).",
@@ -210,8 +238,8 @@ def readme_block(setups):
         "![Larger models](results/sizes.svg)", "", "![Other GPU setups](results/gpus.svg)"])
 
 
-def replace_block(text, block):
-    start, end = "<!-- results: written by bench/report.py -->", "<!-- end of results -->"
+def replace_block(text, label, block):
+    start, end = f"<!-- {label}: written by bench/report.py -->", f"<!-- end of {label} -->"
     before, rest = text.split(start)
     return f"{before}{start}\n{block}\n{end}{rest.split(end)[1]}"
 
@@ -226,13 +254,14 @@ def build(folder=RUNS):
                                 "All stages are medians, in ms.\nIn reread mode one forward pass both rereads the chat and "
                                 "gives the next token, so it cannot be split.\n\n" + win_table(setups) + "\n\n" + tables,
         results / "main.svg": chart("The longer the chat, the more a KV backup saves", "Pause the user sees when a worker is killed. Qwen2.5-0.5B, both workers on one L4.",
-                                    [("fp32", setups["0.5B", "float32", "L4", 1]), ("bf16", setups[small])]),
+                                    [("bf16", setups[small]), ("fp32", setups["0.5B", "float32", "L4", 1])]),
         results / "sizes.svg": chart("Larger models", "Pause after a crash on one L4, bf16.",
                                      [(f"Qwen2.5-{size}", setups[size, "bfloat16", "L4", 1]) for size in ("0.5B", "1.5B", "3B")]),
         results / "gpus.svg": chart("Other GPU setups", "Pause after a crash, Qwen2.5-0.5B, bf16.",
                                     [("One L4, shared by both workers", setups[small]), ("Two L4s, one worker each", setups["0.5B", "bfloat16", "L4", 2]),
                                      ("One A100", setups["0.5B", "bfloat16", "A100", 1])]),
-        ROOT / "README.md": replace_block((ROOT / "README.md").read_text(encoding="utf-8"), readme_block(setups)),
+        ROOT / "README.md": replace_block(replace_block((ROOT / "README.md").read_text(encoding="utf-8"), "headline",
+                                                        headline_block(setups)), "results", readme_block(setups)),
     }
 
 

@@ -2,6 +2,17 @@
 
 A language model server that survives `kill -9`. If the process that is writing your reply is killed halfway through, another one takes over and finishes the same reply. No token is lost and none is sent twice.
 
+<!-- headline: written by bench/report.py -->
+**With a 16,000-token chat in bf16 on an NVIDIA L4, a crash pauses the reply for 245 ms instead of 812 ms.** Without a backup, the next worker has to reread the whole chat. With one, it loads the model's KV cache, its memory of the chat, and goes on. Both times include noticing the crash.
+
+**The backup also keeps the reply the same.** After random kills in bf16, rereading changed 9 of 100 replies. The backup changed 0 of 100. bf16 numbers are coarse, and rereading does the same sums in one big batch instead of token by token, so the last digits round differently. When two next tokens are almost tied, that can pick the other one, and the rest of the reply follows it. The backup puts back the exact bytes, so nothing is rounded again.
+
+**What it does not do:**
+
+- It does not help short chats. Up to 2,000 tokens in bf16, both ways take about the same time.
+- It is not a fast server. It generates only about 35 tokens per second on the L4.
+<!-- end of headline -->
+
 It runs Qwen2.5 with a model and KV cache written from scratch in PyTorch. The tests kill real processes with SIGKILL and compare every reply, token by token, with one that was never interrupted.
 
 ## How it works
@@ -24,7 +35,7 @@ It runs Qwen2.5 with a model and KV cache written from scratch in PyTorch. The t
 2. The active **worker** copies the KV cache entries of each token to shared memory, and only then sends the token. A length written last marks how much of the copy is complete, so half a copy is never used.
 3. When a worker dies, its pipe closes and the router notices. When it is alive but stuck, its heartbeat stops and the router kills it.
 4. The **standby worker** checks the backup (model, dtype, shape, tokens and a checksum per token), loads it, and runs only the last token through the model.
-5. If the backup is missing, damaged or belongs to something else, the worker rereads the whole chat instead. That is slower, but the reply is the same.
+5. If the backup is missing, damaged or belongs to something else, the worker rereads the whole chat instead. That is slower for long chats, and in bf16 it can change the wording of the rest, but still no token is lost or repeated.
 
 ## Quick start
 
@@ -57,18 +68,18 @@ The benchmark ran before the heartbeats were added. A shorter run with them (`sm
 <!-- results: written by bench/report.py -->
 ![Pause after a crash against chat length](results/main.svg)
 
-Median pause in milliseconds, Qwen2.5-0.5B on one NVIDIA L4, 20 crashes per number:
+Median pause in milliseconds, Qwen2.5-0.5B on one NVIDIA L4, 20 crashes per number. bf16 is how the model is stored and normally run. fp32 is slower and more exact:
 
-| tokens in the chat | fp32, reread | fp32, backup | bf16, reread | bf16, backup |
+| tokens in the chat | bf16, reread | bf16, backup | fp32, reread | fp32, backup |
 |---:|---:|---:|---:|---:|
-| 60 | 189 | 195 | 189 | 192 |
-| 250 | 195 | 201 | 197 | 194 |
-| 500 | 213 | 196 | 191 | 188 |
-| 1,000 | 259 | 193 | 184 | 189 |
-| 2,000 | 382 | 208 | 197 | 202 |
-| 4,000 | 646 | 222 | 266 | 211 |
-| 8,000 | 1417 | 257 | 417 | 219 |
-| 16,000 | 3470 | 342 | 812 | 245 |
+| 60 | 189 | 192 | 189 | 195 |
+| 250 | 197 | 194 | 195 | 201 |
+| 500 | 191 | 188 | 213 | 196 |
+| 1,000 | 184 | 189 | 259 | 193 |
+| 2,000 | 197 | 202 | 382 | 208 |
+| 4,000 | 266 | 211 | 646 | 222 |
+| 8,000 | 417 | 219 | 1417 | 257 |
+| 16,000 | 812 | 245 | 3470 | 342 |
 
 - **Finding the dead worker** takes about 157 ms of every pause, with or without a backup.
 - **Speed:** with the backup on, the median tokens per second were 1.0% lower in the middle case (-0.7% to 3.1% across lengths).
@@ -110,7 +121,7 @@ Workers were killed with SIGKILL at random moments, half-sent messages and half-
 
 ## The tradeoff
 
-For short chats the backup is not worth it. Rereading takes one quick forward pass, and most of the pause is spent noticing that the worker died. The backup pays off with long chats, slower GPUs, bigger models and fp32, because rereading grows with the length of the chat and restoring grows far more slowly.
+For short chats the backup does not help. Rereading takes one quick forward pass, and most of the pause is spent noticing that the worker died. The backup pays off with long chats, slower GPUs and bigger models, because rereading grows with the length of the chat and restoring grows far more slowly.
 
 The price is CPU memory for as long as the chat lasts, a small amount of work per token, and a slightly later first token.
 
@@ -120,7 +131,7 @@ The price is CPU memory for as long as the chat lasts, a small amount of work pe
 - **One chat at a time**, on one machine. There is no batching. The backup does not survive a reboot.
 - **A standby worker costs a full copy of the model** in GPU memory, or a second GPU.
 - **A frozen worker takes longer to notice than a dead one**: 3 seconds without a heartbeat, or 60 seconds if only its main thread hangs.
-- **Rereading can change a reply.** One long pass rounds differently from many short ones, which can swap two tokens that are almost tied. In bf16 this is not rare (see Random kills). The backup restores the exact bytes, so it does not have this problem.
+- **Rereading can change a reply.** This happens in bf16 when two tokens are almost tied (see Random kills), and also applies whenever a damaged or missing backup forces a reread.
 - **A worker stopped with SIGSTOP stays behind if the router is killed too.** Any other worker ends itself.
 - **The checksums find accidents, not attacks.**
 - Speeds were measured in Modal's sandbox with an unoptimized Python model. Generation is slower than in a production server, so the cost of the backup per token would weigh more there.
