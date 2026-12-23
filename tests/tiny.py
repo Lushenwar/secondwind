@@ -14,3 +14,15 @@ TINY_CONFIG = {
 def make_tiny_model(seed=7, **overrides):
     torch.manual_seed(seed)
     return QwenForCausalLM({**TINY_CONFIG, **overrides}).eval()
+
+
+def make_varied_model():
+    """A tiny model whose replies depend on context. Same weights in every process."""
+    model = make_tiny_model(hidden_size=64, intermediate_size=128, num_attention_heads=4,
+                            num_key_value_heads=2, vocab_size=256, max_position_embeddings=128)
+    # At their default scale the random layers barely matter and the tied output head
+    # echoes one token. Larger projections give a varied reply that depends on context.
+    for name, parameter in model.named_parameters():
+        if "_proj" in name:
+            parameter.data.mul_(4)
+    return model
