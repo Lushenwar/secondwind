@@ -10,22 +10,22 @@ import argparse
 import json
 import multiprocessing
 import os
+import platform
 import shutil
 import signal
 import statistics
 import sys
 import time
 from multiprocessing.shared_memory import SharedMemory
-from pathlib import Path
 
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from common import add_common_arguments, describe, save
 from secondwind.backup import BackupProcess, Free, Layout, Open
 
 SHAPE = [2, 24, 2, 64]  # One position of Qwen2.5-0.5B: key/value, layers, KV heads, head dim.
 RECORD = 2 * 24 * 2 * 64 * 4
-POSITIONS = 1500
+POSITIONS = 16000
 SPEC = {"model_id": "check", "dtype": "float32", "record_shape": SHAPE, "record_bytes": RECORD,
         "max_positions": POSITIONS}
 
@@ -43,11 +43,13 @@ class Mapped:
         self.tensor = torch.frombuffer(self.shm.buf, dtype=torch.float32, count=POSITIONS * RECORD // 4,
                                        offset=Layout(SPEC, POSITIONS).records).view(POSITIONS, *SHAPE)
         self.pinned = pin
+        start = time.perf_counter()
         if pin:
             # Pin the pages of the existing mapping; pin_memory() would make a private copy instead.
             error = torch.cuda.cudart().cudaHostRegister(self.tensor.data_ptr(), POSITIONS * RECORD, 0)
             if int(error) != 0 or not self.tensor.is_pinned():
                 raise RuntimeError(f"cudaHostRegister failed: {error}")
+        self.pin_ms = 1000 * (time.perf_counter() - start)
 
     def close(self):
         if self.pinned:
@@ -84,9 +86,10 @@ def run_child(target, *args):
 
 
 def copy_speeds(name, device, pin):
-    mapped, source, rows = Mapped(name, pin), pattern(device), {}
+    mapped, source = Mapped(name, pin), pattern(device)
+    rows = {"pin_ms": round(mapped.pin_ms, 3)}
     try:
-        for label, count in (("token", 1), ("prompt", POSITIONS)):
+        for label, count in (("1", 1), ("1000", 1000), (str(POSITIONS), POSITIONS)):
             for way in ("to_shared", "from_shared"):
                 times = []
                 for _ in range(20):
@@ -108,13 +111,9 @@ def copy_speeds(name, device, pin):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
-    parser.add_argument("--output", type=Path)
+    add_common_arguments(parser)
     args = parser.parse_args()
-    if args.device == "cuda" and not torch.cuda.is_available():
-        parser.error("cuda is not available")
-    result = {"device": torch.cuda.get_device_name(0) if args.device == "cuda" else "cpu",
-              "torch": torch.__version__, "shm_free_gb": round(shutil.disk_usage("/dev/shm").free / 1e9, 2)}
+    result = {**describe(args), "kernel": platform.release(), "cores": os.cpu_count(), "shm_free_gb": round(shutil.disk_usage("/dev/shm").free / 1e9, 2)}
     failed = False
     owner = BackupProcess()
     try:
@@ -139,9 +138,7 @@ def main():
         owner.stop()
     result["passed"] = not failed
     print(json.dumps(result, indent=1))
-    if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, indent=1), encoding="utf-8")
+    save(result, args.output)
     sys.exit(failed)
 
 
