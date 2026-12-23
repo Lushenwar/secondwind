@@ -102,7 +102,7 @@ def change_token(segment, layout):
 
 
 def change_checksum(segment, layout):
-    segment.shm.buf[layout.checksums + 4 * 4] ^= 1
+    segment.shm.buf[layout.checksums + 8 * 4] ^= 1
 
 
 def overstate_length(segment, layout):
@@ -152,6 +152,29 @@ def test_backup_from_another_model_dtype_or_shape_is_rejected(segment, model, fi
         attach(segment, model, **{field: value})
 
 
+def test_one_batched_copy_equals_the_cache(filled, model):
+    segment, ids, cache = filled
+    backup = attach(segment, model)
+    for position in range(len(ids)):
+        for layer in range(cache.num_layers):
+            assert torch.equal(backup.records[position, 0, layer], cache.keys[layer, :, position])
+            assert torch.equal(backup.records[position, 1, layer], cache.values[layer, :, position])
+    assert backup.tokens[:len(ids)].tolist() == ids
+    backup.close()
+
+
+@pytest.mark.parametrize("byte", range(0, 512, 37))
+def test_any_flipped_bit_changes_the_checksum(filled, model, byte):
+    segment, ids, _ = filled
+    layout, size = Layout(model.cache_spec(), CAPACITY), segment_record(segment)
+    for bit in (0, 7):
+        segment.shm.buf[layout.records + 5 * size + byte % size] ^= 1 << bit
+        backup = attach(segment, model)
+        assert (backup._checksums(0, len(ids)) != backup.checksums[:len(ids)]).nonzero().tolist() == [[5]]
+        backup.close()
+        segment.shm.buf[layout.records + 5 * size + byte % size] ^= 1 << bit
+
+
 def test_backup_of_another_chat_is_rejected(segment, model):
     with pytest.raises(ValueError, match="different request_id"):
         KVBackup(segment.shm.name, "another chat", model.cache_spec(), CAPACITY)
@@ -173,7 +196,7 @@ def test_damaged_or_missing_segment_is_a_reason_not_a_crash(segment, model):
 def test_model_id_changes_with_the_weights(model):
     other = make_varied_model()
     assert other.cache_spec() == model.cache_spec()
-    other.model.norm.weight.data[0] += 1
+    other.model.layers[1].mlp.up_proj.weight.data[3, 5] += 1  # One number in one large matrix.
     assert other.cache_spec()["model_id"] != model.cache_spec()["model_id"]
 
 

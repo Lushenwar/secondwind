@@ -55,10 +55,8 @@ class Faults:
 
         def write(backup, token_ids, cache, start, end):
             if self.plan.get("mid_copy") == self.index:
-                half = backup.record_bytes // 2
-                source = cache.records(start, start + 1).numpy().tobytes()[:half]
-                at = start * backup.record_bytes
-                backup.bytes[at:at + half] = source
+                half = backup.records[start].numel() // 2
+                backup.records[start].view(-1)[:half] = cache.records(start, start + 1).view(-1)[:half].cpu()
                 die()
             original_write(backup, token_ids, cache, start, end)
 

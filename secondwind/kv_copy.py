@@ -1,6 +1,4 @@
 """The worker's side of a KV backup: check it, restore from it, and append to it."""
-import struct
-import zlib
 from multiprocessing.shared_memory import SharedMemory
 
 import torch
@@ -12,6 +10,8 @@ class KVBackup:
     """One chat's segment, mapped into this worker.
 
     Raises ValueError if the segment does not belong to this request, model, dtype and shape.
+    Everything works on whole ranges of positions at once: a loop over thousands of
+    positions would cost more than the copy itself.
     """
 
     def __init__(self, name, request_id, spec, capacity):
@@ -19,8 +19,7 @@ class KVBackup:
         # to clean up, although only the backup process may remove it.
         self.segment = Segment(SharedMemory(name, track=False))
         self.capacity = capacity
-        self._views = []
-        self.records = None
+        self.tokens = self.checksums = self.records = self.words = None
         try:
             found, wanted = self.segment.read_metadata(), make_metadata(request_id, spec, capacity)
             if found != wanted:
@@ -30,25 +29,30 @@ class KVBackup:
             buffer = self.segment.shm.buf
             if len(buffer) < layout.size:
                 raise ValueError("backup is too small")
-            self.tokens = self._view(buffer[layout.tokens:layout.tokens + 8 * capacity].cast("q"))
-            self.checksums = self._view(buffer[layout.checksums:layout.checksums + 4 * capacity].cast("I"))
-            self.bytes = self._view(buffer[layout.records:layout.size])
-            self.record_bytes = spec["record_bytes"]
-            self.records = torch.frombuffer(self.bytes, dtype=getattr(torch, spec["dtype"])).view(
-                capacity, *spec["record_shape"])
+
+            def view(start, size, dtype):
+                return torch.frombuffer(buffer, dtype=dtype, offset=start, count=size // dtype.itemsize)
+
+            size = spec["record_bytes"] * capacity
+            self.tokens = view(layout.tokens, 8 * capacity, torch.int64)
+            self.checksums = view(layout.checksums, 8 * capacity, torch.int64)
+            self.records = view(layout.records, size, getattr(torch, spec["dtype"])).view(capacity, *spec["record_shape"])
+            self.words = view(layout.records, size, torch.int64).view(capacity, -1)
+            # Powers of an odd number are odd, so changing any single word changes the sum.
+            self.factors = torch.full((self.words.shape[1] + 2,), 0x9E3779B97F4A7C1 | 1, dtype=torch.int64).cumprod(0)
         except BaseException:
             self.close()
             raise
 
-    def _view(self, view):
-        self._views.append(view)
-        return view
+    def _checksums(self, start, end):
+        """One 64-bit sum per position over its KV bytes, its index and its token.
 
-    def _checksum(self, position):
-        start = position * self.record_bytes
-        # Covers the position and token too, so a valid record in the wrong place is caught.
-        label = zlib.crc32(struct.pack("<qq", position, self.tokens[position]))
-        return zlib.crc32(self.bytes[start:start + self.record_bytes], label)
+        Index and token are included so a valid record in the wrong place is caught. This
+        finds accidents, such as a torn copy. It is no protection against a forger.
+        """
+        positions = torch.arange(start, end)
+        return ((self.words[start:end] * self.factors[2:]).sum(1)
+                + (positions + 1) * self.factors[0] + self.tokens[start:end] * self.factors[1])
 
     def restore(self, token_ids, cache):
         """Load the usable prefix into an empty cache and return its length.
@@ -63,9 +67,9 @@ class KVBackup:
         count = min(committed, len(token_ids) - 1)
         if self.tokens[:count].tolist() != token_ids[:count]:
             raise ValueError("backup holds different tokens")
-        for position in range(count):
-            if self._checksum(position) != self.checksums[position]:
-                raise ValueError(f"backup is damaged at position {position}")
+        damaged = (self._checksums(0, count) != self.checksums[:count]).nonzero()
+        if len(damaged):
+            raise ValueError(f"backup is damaged at position {int(damaged[0])}")
         if count:
             cache.load_prefix(self.records[:count])
         # From here on this worker owns the tail. Do not advertise positions it will rewrite.
@@ -79,20 +83,17 @@ class KVBackup:
         self.publish(end)
 
     def write(self, token_ids, cache, start, end):
+        # cache.records packs all layers into one block first, so a GPU needs one transfer.
         self.records[start:end].copy_(cache.records(start, end))
-        for position in range(start, end):
-            self.tokens[position] = token_ids[position]
-            self.checksums[position] = self._checksum(position)
+        self.tokens[start:end] = torch.tensor(token_ids[start:end])
+        self.checksums[start:end] = self._checksums(start, end)
 
     def publish(self, count):
         self.segment.committed = count
 
     def close(self):
-        # Shared memory cannot be unmapped while anything still points into it.
-        self.records = None
-        for view in reversed(self._views):
-            view.release()
-        self._views.clear()
+        # Shared memory cannot be unmapped while a tensor still points into it.
+        self.tokens = self.checksums = self.records = self.words = None
         self.segment.close()
 
 

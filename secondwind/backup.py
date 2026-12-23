@@ -6,7 +6,7 @@ does not import torch, which keeps the owner small and quick to start.
 
     header     magic, committed length, checksummed JSON (request, model, dtype, shape)
     token IDs  one int64 per position
-    checksums  one CRC-32 per position
+    checksums  one int64 per position
     records    the keys and values of every layer, one contiguous record per position
 """
 import json
@@ -19,7 +19,7 @@ import zlib
 from multiprocessing.shared_memory import SharedMemory
 from typing import NamedTuple
 
-MAGIC = b"SWKV0001"
+MAGIC = b"SWKV0002"
 HEADER = 4096
 REPLY_TIMEOUT = 5
 
@@ -47,7 +47,7 @@ class Layout:
     def __init__(self, spec, capacity):
         self.tokens = HEADER
         self.checksums = self.tokens + 8 * capacity
-        self.records = -(-(self.checksums + 4 * capacity) // 4096) * 4096
+        self.records = -(-(self.checksums + 8 * capacity) // 4096) * 4096
         self.size = self.records + spec["record_bytes"] * capacity
 
 
