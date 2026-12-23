@@ -2,6 +2,10 @@
 
 A language model server that survives `kill -9`. If the process that is writing your reply is killed halfway through, another one takes over and finishes the same reply. No token is lost and none is sent twice.
 
+![Two chats side by side. Each worker is killed mid-sentence. Without a backup the reply stops for 3.34 seconds, with the KV backup for 0.13 seconds.](demo.gif)
+
+*Two real runs of `demo.py` on a laptop CPU, drawn from their token logs at real speed and lined up at the kill. The chat is 634 tokens long at that point. Rereading is much slower on a CPU than on a GPU, so the GPU numbers below are different.*
+
 <!-- headline: written by bench/report.py -->
 **With a 16,000-token chat in bf16 on an NVIDIA L4, a crash pauses the reply for 245 ms instead of 812 ms.** Without a backup, the next worker has to reread the whole chat. With one, it loads the model's KV cache, its memory of the chat, and goes on. Both times include noticing the crash.
 
