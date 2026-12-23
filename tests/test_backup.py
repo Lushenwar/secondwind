@@ -383,3 +383,24 @@ def test_nothing_is_left_behind_and_the_tracker_stays_quiet(tmp_path, ending):
         time.sleep(0.05)  # After a router crash, the owner cleans up on its own.
     assert name not in segments()
     assert result.stderr == ""
+
+
+@pytest.mark.parametrize("status", [0, 1], ids=["pinned", "refused"])
+def test_pinned_pages_are_released_and_a_refusal_is_harmless(filled, model, monkeypatch, status):
+    segment, ids, _ = filled
+    calls = []
+
+    class Runtime:  # Stands in for the CUDA runtime.
+        def cudaHostRegister(self, pointer, size, flags):
+            calls.append(("pin", pointer))
+            return status
+
+        def cudaHostUnregister(self, pointer):
+            calls.append(("unpin", pointer))
+
+    monkeypatch.setattr(torch.cuda, "cudart", Runtime)
+    backup = KVBackup(segment.shm.name, "chat", model.cache_spec(), CAPACITY, pin=True)
+    pointer = backup.records.data_ptr()
+    assert backup.restore(ids + [0], model.create_cache(CAPACITY)) == len(ids)
+    backup.close()
+    assert calls == [("pin", pointer), ("unpin", pointer)][:2 - status]

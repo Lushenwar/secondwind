@@ -33,12 +33,12 @@ class KVBackup:
     positions would cost more than the copy itself.
     """
 
-    def __init__(self, name, request_id, spec, capacity):
+    def __init__(self, name, request_id, spec, capacity, pin=False):
         # track=False: with tracking, this process would register the segment as its own
         # to clean up, although only the backup process may remove it.
         self.segment = Segment(SharedMemory(name, track=False))
         self.capacity = capacity
-        self.tokens = self.checksums = self.records = None
+        self.tokens = self.checksums = self.records = self.pinned = None
         try:
             found, wanted = self.segment.read_metadata(), make_metadata(request_id, spec, capacity)
             if found != wanted:
@@ -56,6 +56,11 @@ class KVBackup:
             self.tokens = view(layout.tokens, 8 * capacity, torch.int64)
             self.checksums = view(layout.checksums, 8 * capacity, torch.int64)
             self.records = view(layout.records, size, getattr(torch, spec["dtype"])).view(capacity, *spec["record_shape"])
+            if pin:
+                # Lets the GPU read and write these pages directly. On an L4 that more than halves
+                # the copy time, even counting this call. If it is refused, plain copies still work.
+                if int(torch.cuda.cudart().cudaHostRegister(self.records.data_ptr(), size, 0)) == 0:
+                    self.pinned = self.records.data_ptr()
         except BaseException:
             self.close()
             raise
@@ -105,6 +110,9 @@ class KVBackup:
     def close(self):
         # Shared memory cannot be unmapped while a tensor still points into it.
         self.tokens = self.checksums = self.records = None
+        if self.pinned is not None:
+            torch.cuda.cudart().cudaHostUnregister(self.pinned)
+            self.pinned = None
         self.segment.close()
 
 
@@ -113,7 +121,8 @@ def open_backup(request, spec, token_ids, cache):
     if request.backup is None or spec is None:
         return None, 0, "no backup"
     try:
-        backup = KVBackup(request.backup, request.request_id, spec, cache.capacity)
+        backup = KVBackup(request.backup, request.request_id, spec, cache.capacity,
+                          pin=cache.device.type == "cuda")
     except (OSError, ValueError) as error:
         return None, 0, str(error)
     try:

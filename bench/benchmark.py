@@ -100,7 +100,7 @@ def measure_parts(load, lengths, repeats=5):
             cache.reset()
             prefills.append(timed(lambda: next(generate(model, ids[:length], 1, cache=cache))))
         segment = create_segment(Open("parts", spec, capacity))
-        backup = KVBackup(segment.shm.name, "parts", spec, capacity)
+        backup = KVBackup(segment.shm.name, "parts", spec, capacity, pin=cache.device.type == "cuda")
         try:
             saves, restores, tokens = [], [], []
             for _ in range(repeats):
