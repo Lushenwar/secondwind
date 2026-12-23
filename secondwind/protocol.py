@@ -10,11 +10,21 @@ class Request(NamedTuple):
     logged: list
     max_new_tokens: int
     stop_id: int | None
+    backup: str | None = None  # name of the chat's KV backup
 
 
 class Ready(NamedTuple):
-    """Worker to router: the model is loaded."""
+    """Worker to router: the model is loaded. `spec` describes its KV cache for the backup."""
     pid: int
+    spec: dict | None
+
+
+class Started(NamedTuple):
+    """Worker to router: this many positions came from the backup. If none did, `note` says why."""
+    request_id: str
+    attempt: int
+    restored: int
+    note: str
 
 
 class Token(NamedTuple):
@@ -49,11 +59,11 @@ class Reply:
         self.attempt = 0
         self.tokens = []
 
-    def next_request(self):
+    def next_request(self, backup=None):
         """Start a new attempt. From now on, messages from earlier attempts are stale."""
         self.attempt += 1
         return Request(self.request_id, self.attempt, self.prompt_ids, list(self.tokens),
-                       self.max_new_tokens, self.stop_id)
+                       self.max_new_tokens, self.stop_id, backup)
 
     def is_current(self, message):
         return message.request_id == self.request_id and message.attempt == self.attempt

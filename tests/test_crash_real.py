@@ -39,6 +39,9 @@ class ScriptedModel(torch.nn.Module):
     def create_cache(self, capacity):
         return SimpleNamespace(length=0)
 
+    def cache_spec(self):
+        return None  # No real KV cache, so nothing to back up.
+
     def forward(self, ids, cache, last_logits_only):
         cache.length += ids.shape[1]
         logits = torch.zeros(1, 1, 151936)
@@ -57,9 +60,9 @@ def test_character_split_by_a_crash_prints_whole(byte):
         assert_killed(router, 1)
 
 
-@pytest.fixture(scope="module")
-def real_router():
-    with Router(partial(load_model, shared_weights_dir())) as router:
+@pytest.fixture(scope="module", params=[False, True], ids=["reread", "backup"])
+def real_router(request):
+    with Router(partial(load_model, shared_weights_dir()), backup=request.param) as router:
         yield router
 
 
@@ -74,6 +77,12 @@ def test_real_model_survives_kill_and_matches_hugging_face(real_router, case, ki
             os.kill(real_router.active_pid, signal.SIGKILL)
     assert tokens == case["output_ids"]
     death = real_router.deaths[0]
-    print(f"{case['name']}: killed at {death.logged} tokens, pause {death.pause:.2f} s")
+    total = len(case["prompt_ids"]) + death.logged
+    print(f"{case['name']}: killed at {death.logged} tokens, processed {death.reread} of {total} again, "
+          f"pause {death.pause:.2f} s")
+    if real_router.backup_pid is None:
+        assert death.reread == total
+    else:
+        assert death.reread <= 2  # The last token, plus one if the kill interrupted a save.
     assert death.was_active and death.pause > 0
     assert_killed(real_router, 1)

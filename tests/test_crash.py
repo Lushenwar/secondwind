@@ -1,4 +1,7 @@
-"""Kill real worker processes with SIGKILL and compare with the uninterrupted reply."""
+"""Kill real worker processes with SIGKILL and compare with the uninterrupted reply.
+
+Every test here runs twice: without a KV backup (reread) and with one (backup).
+"""
 import json
 import os
 import random
@@ -35,9 +38,12 @@ def expected(model):
     return run(model, PROMPT, LIMIT)[0]
 
 
-@pytest.fixture(scope="module")
-def shared_router():
-    with Router(make_varied_model, target=faulty_serve) as router:
+BACKUP = pytest.mark.parametrize("backup", [False, True], ids=["reread", "backup"])
+
+
+@pytest.fixture(scope="module", params=[False, True], ids=["reread", "backup"])
+def shared_router(request):
+    with Router(make_varied_model, target=faulty_serve, backup=request.param) as router:
         yield router
 
 
@@ -143,17 +149,21 @@ def broken_load():
     raise FileNotFoundError("no weights here")
 
 
-def test_workers_that_cannot_start_give_a_clear_error():
-    with Router(broken_load) as router, pytest.raises(ReplyFailed, match="died while starting"):
+@BACKUP
+def test_workers_that_cannot_start_give_a_clear_error(backup):
+    with Router(broken_load, backup=backup) as router, pytest.raises(ReplyFailed, match="died while starting"):
         list(router.stream(PROMPT, LIMIT))
 
 
+@BACKUP
 @pytest.mark.parametrize("part", range(4))
-def test_random_kills(model, part):
-    """25 kills per part, 100 in all. The parts are independent, so they can run side by side."""
+def test_random_kills(model, part, backup):
+    """25 kills per part, 100 in all for each mode. The parts are independent, so they can run side by side."""
     rng = random.Random(20261222 + part)
     points = ["start", "reread", "unsent", "half_header", "half_body", "sent", "no_done", "outside"]
-    with Router(make_varied_model, target=faulty_serve) as router:
+    if backup:
+        points += ["mid_copy", "unpublished"]
+    with Router(make_varied_model, target=faulty_serve, backup=backup) as router:
         for _ in range(25):
             prompt = [rng.randrange(256) for _ in range(rng.randrange(1, 40))]
             limit = rng.randrange(1, 60)

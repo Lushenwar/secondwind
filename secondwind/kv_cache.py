@@ -45,6 +45,21 @@ class KVCache:
     def abort_append(self):
         self._pending_length = None
 
+    def records(self, start, end):
+        """Copy positions as [positions, key/value, layers, KV heads, head dim], one block per position."""
+        pair = torch.stack((self.keys[:, :, start:end], self.values[:, :, start:end]))
+        return pair.permute(3, 0, 1, 2, 4).contiguous()
+
+    def load_prefix(self, records):
+        """Fill an empty cache with records and make them the valid prefix."""
+        if self.length or self._pending_length is not None:
+            raise RuntimeError("Can only load into an empty cache")
+        count = len(records)
+        pair = records.to(self.device).permute(1, 2, 3, 0, 4)
+        self.keys[:, :, :count].copy_(pair[0])
+        self.values[:, :, :count].copy_(pair[1])
+        self.length = count
+
     def append_layer(self, layer_index, key, value):
         """Write [1, KV heads, new tokens, head dim] and return the valid prefix."""
         if self._pending_length is None:

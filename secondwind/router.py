@@ -9,8 +9,9 @@ import time
 from dataclasses import dataclass
 from multiprocessing.connection import wait
 
+from secondwind.backup import BackupProcess, Free, Open, remove_orphan
 from secondwind.detokenizer import IncrementalDecoder
-from secondwind.protocol import Done, Failed, Ready, Reply, Token
+from secondwind.protocol import Done, Failed, Ready, Reply, Started, Token
 from secondwind.worker import serve
 
 WORKERS = 2
@@ -38,6 +39,7 @@ class WorkerHandle:
         events.close()
         self.pid = self.process.pid
         self.ready = False
+        self.spec = None
         self.idle = False
 
     def reap(self):
@@ -60,6 +62,9 @@ class Death:
     detected_at: float
     last_token_at: float | None = None
     resumed_at: float | None = None  # first token from the worker that took over
+    restored: int | None = None      # positions that worker took from the backup
+    reread: int | None = None        # positions it had to process again
+    note: str = ""                   # why nothing was restored
 
     @property
     def pause(self):
@@ -69,7 +74,7 @@ class Death:
 
 
 class Router:
-    def __init__(self, load, *, tokenizer=None, target=serve, notify=lambda message: None):
+    def __init__(self, load, *, tokenizer=None, target=serve, backup=True, notify=lambda message: None):
         self._load, self._target, self._notify = load, target, notify
         self._tokenizer = tokenizer
         self._ids = itertools.count(1)
@@ -79,6 +84,8 @@ class Router:
         self.workers = []
         self.deaths = []
         self.dropped = 0
+        self._backup = BackupProcess() if backup else None
+        self.backup_name = None  # The current chat's segment.
         self._refill()
 
     def __enter__(self):
@@ -92,10 +99,18 @@ class Router:
             worker.process.kill()
             worker.reap()
         self.workers.clear()
+        if self._backup is not None:
+            self._free_backup()
+            self._backup.stop()
+            self._backup = None
 
     @property
     def active_pid(self):
         return self._active.pid if self._active else None
+
+    @property
+    def backup_pid(self):
+        return self._backup.pid if self._backup else None
 
     def wait_ready(self):
         """Block until both workers are loaded and idle."""
@@ -127,6 +142,7 @@ class Router:
                                        prompt_ids, max_new_tokens, stop_id))
         finally:
             self._busy, self._active = False, None
+            self._free_backup()
 
     def stream_text(self, prompt, max_new_tokens, stop_id=None, request_id=None):
         """Yield text. Bytes of a split character are held here, so they survive a crash."""
@@ -153,6 +169,12 @@ class Router:
                     if reply.attempt >= MAX_ATTEMPTS:
                         raise ReplyFailed(f"Gave up after {reply.attempt} workers died on this reply")
                     death.last_token_at, crash = last_token_at, death
+            elif isinstance(message, Started):
+                if crash is not None and reply.is_current(message):
+                    crash.restored, crash.note = message.restored, message.note
+                    crash.reread = len(reply.prompt_ids) + len(reply.tokens) - message.restored
+                    self._notify(f"worker {worker.pid} restored {crash.restored} tokens from the backup"
+                                 f" and processes {crash.reread}")
             elif isinstance(message, Token):
                 if not reply.accept(message):  # Logs the token before the user sees it.
                     self.dropped += 1
@@ -177,13 +199,48 @@ class Router:
         if worker is None:
             return
         self._active, worker.idle = worker, False
-        request = reply.next_request()
+        request = reply.next_request(self._open_backup(reply, worker))
         if request.attempt > 1:
-            self._notify(f"worker {worker.pid} takes over, rereading the prompt and {len(request.logged)} tokens")
+            self._notify(f"worker {worker.pid} takes over after {len(request.logged)} tokens")
         try:
             worker.commands.send(request)
         except BrokenPipeError:
             pass  # It died while idle. Its event pipe reports that next.
+
+    def _open_backup(self, reply, worker):
+        """Return the name of the chat's segment, or None to go on without a backup."""
+        if self._backup is None or worker.spec is None:
+            return None
+        if not self._backup.alive():
+            self._replace_backup()
+        if self.backup_name is None:
+            capacity = len(reply.prompt_ids) + reply.max_new_tokens - 1
+            try:
+                opened = self._backup.call(Open(reply.request_id, worker.spec, capacity))
+            except OSError:
+                self._replace_backup()
+                return None
+            self.backup_name = opened.name
+            if opened.name is None:
+                self._notify(f"no backup for this reply: {opened.reason}")
+        return self.backup_name
+
+    def _free_backup(self):
+        if self.backup_name is not None:
+            try:
+                self._backup.call(Free(self.backup_name))
+            except OSError:
+                self._replace_backup()
+            self.backup_name = None
+
+    def _replace_backup(self):
+        """The owner died, so its segment can no longer be trusted to be managed. Drop it."""
+        self._notify(f"backup process {self._backup.pid} died")
+        self._backup.stop()
+        if self.backup_name is not None:
+            remove_orphan(self.backup_name)
+            self.backup_name = None
+        self._backup = BackupProcess()
 
     def _next_event(self):
         """Return (worker, message), or (worker, None) once the worker is dead."""
@@ -197,7 +254,7 @@ class Router:
             self.workers.remove(worker)
             return worker, None
         if isinstance(message, Ready):
-            worker.ready, self._failed_starts = True, 0
+            worker.ready, worker.spec, self._failed_starts = True, message.spec, 0
             self._notify(f"worker {worker.pid} is ready")
         if isinstance(message, (Ready, Done, Failed)):
             worker.idle = True

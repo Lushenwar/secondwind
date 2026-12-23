@@ -4,6 +4,7 @@ Inputs are unpadded token IDs of shape [batch, sequence]. The return value is
 float32 logits [batch, sequence, vocabulary]. An optional KV cache supports one
 sequence at a time. There is no dropout, sampling, or padding mask.
 """
+import hashlib
 import math
 
 import torch
@@ -154,6 +155,23 @@ class QwenForCausalLM(nn.Module):
         weight = self.model.embed_tokens.weight
         return KVCache(len(self.model.layers), attention.num_kv_heads, attention.head_dim,
                        capacity, device=weight.device, dtype=weight.dtype)
+
+    def cache_spec(self):
+        """Describe the KV cache and identify the weights, for checking a backup before use.
+
+        The ID hashes every parameter's name and shape, and the values of the one-dimensional
+        ones: norms and biases from every layer, which is quick and changes with the weights.
+        """
+        digest = hashlib.sha256()
+        for name, parameter in self.named_parameters():
+            digest.update(f"{name}{tuple(parameter.shape)}".encode())
+            if parameter.ndim == 1:
+                digest.update(parameter.detach().float().cpu().numpy().tobytes())
+        cache = self.create_cache(1)
+        shape = [2, cache.num_layers, cache.num_kv_heads, cache.head_dim]
+        return {"model_id": digest.hexdigest(), "dtype": str(cache.dtype).removeprefix("torch."),
+                "record_shape": shape, "record_bytes": math.prod(shape) * cache.dtype.itemsize,
+                "max_positions": self.max_positions}
 
     def forward(self, token_ids, cache=None, last_logits_only=False):
         if token_ids.ndim != 2 or token_ids.shape[1] == 0:
