@@ -2,7 +2,9 @@
 import pytest
 import torch
 
-from secondwind.model import Attention, RMSNorm, apply_rope, causal_attention, rope_angles
+from secondwind.model import Attention, QwenForCausalLM, RMSNorm, apply_rope, causal_attention, rope_angles
+
+from tiny import TINY_CONFIG
 
 
 def test_rms_norm_matches_definition():
@@ -53,3 +55,15 @@ def test_fast_attention_matches_the_original(offset, length):
     k, v = torch.randn(2, 1, 4, offset + length, 16)
     fast = torch.nn.functional.scaled_dot_product_attention(q, k, v, **causal_attention(offset, length))
     torch.testing.assert_close(fast, slow_attention(q, k, v, offset), atol=1e-5, rtol=1e-5)
+
+
+@pytest.mark.parametrize("hidden, heads, layers, record_bytes", [
+    (896, 14, 24, 24576), (1536, 12, 28, 57344), (2048, 16, 36, 73728),
+], ids=["0.5B", "1.5B", "3B"])
+def test_backup_size_per_token_of_each_model_size(hidden, heads, layers, record_bytes):
+    config = {**TINY_CONFIG, "hidden_size": hidden, "num_attention_heads": heads, "num_key_value_heads": 2,
+              "num_hidden_layers": layers, "max_position_embeddings": 32768}
+    with torch.device("meta"):
+        model = QwenForCausalLM(config)
+    model.weights_checksum = "not loaded"
+    assert model.cache_spec()["record_bytes"] == record_bytes
