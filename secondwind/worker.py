@@ -7,7 +7,6 @@ import torch
 from secondwind import heartbeat as heartbeats
 from secondwind.cpu import configure_cpu
 from secondwind.engine import Engine
-from secondwind.generate import generate
 from secondwind.kv_copy import checksums, open_backup, save_all
 from secondwind.protocol import Cancel, Done, Failed, Ready, Started, Token
 
@@ -33,19 +32,23 @@ def serve(load, commands, events, heartbeat):
 def warm_up(model, spec):
     """Do once what either kind of recovery does, so that a takeover pays no first-use costs.
 
-    It is the same with and without a backup: a long first pass, a one-token pass, and a
-    round trip of the KV cache through CPU memory.
+    It is the same with and without a backup: a prompt pass for several chats, a round trip of the
+    KV cache through CPU memory, and a one-token pass for chats of different lengths.
     """
+    engine = Engine(model)
     on_gpu = model.model.embed_tokens.weight.device.type == "cuda"
     length = min(1024, model.max_positions - 1) if on_gpu else 8
-    cache = model.create_cache(length + 1)
-    for _ in generate(model, [0] * length, 2, cache=cache):
-        pass
+    rows = [engine.open(length + 1) for _ in range(2)]
+    engine.compute([(row, [0] * length) for row in rows]).argmax(-1).tolist()
     if spec is not None:
-        with torch.inference_mode():
-            records = cache.records(0, length)
-            checksums(records, torch.zeros(length, dtype=torch.int64), 0)
-            model.create_cache(length).load_prefix(records.cpu())
+        records = torch.zeros(length, *spec["record_shape"], dtype=getattr(torch, spec["dtype"]))
+        rows[0].load_prefix(records)
+        rows[1].load_prefix(records[:length // 2])
+        engine.compute([(row, [0]) for row in rows]).argmax(-1).tolist()
+        checksums(rows[0].records(0, length), torch.zeros(length, dtype=torch.int64), 0)
+        engine.last_records(rows).cpu()
+    for row in rows:
+        engine.close(row)
 
 
 class Chat:
@@ -101,15 +104,21 @@ class Worker:
 
     def start_chats(self):
         """Open rows and load backups, up to PASS_TOKENS per round, so that running chats keep going."""
-        budget = PASS_TOKENS
+        budget, opened = PASS_TOKENS, []
         for chat in [chat for chat in self.chats if chat.row is None]:
             if budget < PASS_TOKENS and len(chat.token_ids) > budget:
-                return
+                break
             budget -= len(chat.token_ids)
-            request = chat.request
             try:
-                chat.row = self.engine.open(len(request.prompt_ids) + request.max_new_tokens - 1)
-                chat.backup, restored, note = open_backup(request, self.spec, chat.token_ids, chat.row)
+                chat.row = self.engine.open(len(chat.request.prompt_ids) + chat.request.max_new_tokens - 1)
+            except Exception as error:
+                self.fail(chat, error)
+            else:
+                opened.append(chat)
+        # Loaded only when all rows exist, so that the pool does not grow with the loaded data in it.
+        for chat in opened:
+            try:
+                chat.backup, restored, note = open_backup(chat.request, self.spec, chat.token_ids, chat.row)
             except OSError:
                 raise
             except Exception as error:
