@@ -3,15 +3,12 @@ import json
 from pathlib import Path
 
 import pytest
-import torch
 
 from resume_check import NEW_TOKENS, run
+from secondwind.cpu import configure_cpu
 from secondwind.weights import load_model
 
-# oneDNN spends about 10x longer on one-token steps on ARM CPUs, probably repacking the
-# weight matrices on every call. Plain PyTorch kernels give the same tokens.
-torch.backends.mkldnn.set_flags(False)
-torch.set_num_threads(min(4, torch.get_num_threads()))
+configure_cpu()
 
 HF = json.loads(Path(__file__).with_name("hf_greedy.json").read_text(encoding="utf-8"))
 
