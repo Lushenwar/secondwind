@@ -25,20 +25,29 @@ class RMSNorm(nn.Module):
         return self.weight * normalized.to(x.dtype)
 
 
-def apply_rope(q, k, theta, position_offset=0):
-    """Rotate each head using absolute positions starting at position_offset."""
-    length, dim = q.shape[-2:]
-    inv_freq = 1.0 / (theta ** (torch.arange(0, dim, 2, device=q.device, dtype=torch.float32) / dim))
-    positions = torch.arange(position_offset, position_offset + length, device=q.device, dtype=torch.float32)
+def rope_angles(dim, theta, offset, length, *, device=None, dtype=torch.float32):
+    """Return cos and sin [length, dim] for absolute positions offset .. offset + length - 1."""
+    inv_freq = 1.0 / (theta ** (torch.arange(0, dim, 2, device=device, dtype=torch.float32) / dim))
+    positions = torch.arange(offset, offset + length, device=device, dtype=torch.float32)
     angles = torch.outer(positions, inv_freq)
-    angles = torch.cat((angles, angles), dim=-1)[None, None, :, :]
-    cos, sin = angles.cos().to(q.dtype), angles.sin().to(q.dtype)
+    angles = torch.cat((angles, angles), dim=-1)
+    return angles.cos().to(dtype), angles.sin().to(dtype)
 
+
+def apply_rope(q, k, cos, sin):
+    """Rotate each query and key head by its position's angles."""
     def rotate_half(x):
         first, second = x.chunk(2, dim=-1)
         return torch.cat((-second, first), dim=-1)
 
     return q * cos + rotate_half(q) * sin, k * cos + rotate_half(k) * sin
+
+
+def future_mask(offset, length, *, device=None):
+    """True where a new token (row) would see a later position (column)."""
+    query_positions = torch.arange(offset, offset + length, device=device)
+    key_positions = torch.arange(offset + length, device=device)
+    return key_positions[None, :] > query_positions[:, None]
 
 
 class Attention(nn.Module):
@@ -47,19 +56,17 @@ class Attention(nn.Module):
         self.num_heads = config["num_attention_heads"]
         self.num_kv_heads = config["num_key_value_heads"]
         self.head_dim = config["hidden_size"] // self.num_heads
-        self.theta = config["rope_theta"]
         self.q_proj = nn.Linear(config["hidden_size"], self.num_heads * self.head_dim, bias=True)
         self.k_proj = nn.Linear(config["hidden_size"], self.num_kv_heads * self.head_dim, bias=True)
         self.v_proj = nn.Linear(config["hidden_size"], self.num_kv_heads * self.head_dim, bias=True)
         self.o_proj = nn.Linear(self.num_heads * self.head_dim, config["hidden_size"], bias=False)
 
-    def forward(self, x, cache=None, layer_index=None):
+    def forward(self, x, rotary, future, cache=None, layer_index=None):
         batch, length, _ = x.shape
-        offset = cache.length if cache is not None else 0
         q = self.q_proj(x).view(batch, length, self.num_heads, self.head_dim).transpose(1, 2)
         k = self.k_proj(x).view(batch, length, self.num_kv_heads, self.head_dim).transpose(1, 2)
         v = self.v_proj(x).view(batch, length, self.num_kv_heads, self.head_dim).transpose(1, 2)
-        q, k = apply_rope(q, k, self.theta, position_offset=offset)
+        q, k = apply_rope(q, k, *rotary)
         if cache is not None:
             k, v = cache.append_layer(layer_index, k, v)
         # GQA: each KV head serves a consecutive group of query heads.
@@ -67,9 +74,6 @@ class Attention(nn.Module):
         k = k.repeat_interleave(copies, dim=1)
         v = v.repeat_interleave(copies, dim=1)
         scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(self.head_dim)
-        query_positions = torch.arange(offset, offset + length, device=x.device)
-        key_positions = torch.arange(offset + length, device=x.device)
-        future = key_positions[None, :] > query_positions[:, None]
         scores = scores.masked_fill(future, float("-inf"))
         probabilities = F.softmax(scores, dim=-1, dtype=torch.float32).to(q.dtype)
         attended = torch.matmul(probabilities, v).transpose(1, 2).contiguous()
@@ -97,8 +101,8 @@ class DecoderLayer(nn.Module):
         self.input_layernorm = RMSNorm(hidden, eps)
         self.post_attention_layernorm = RMSNorm(hidden, eps)
 
-    def forward(self, x, cache=None, layer_index=None):
-        x = x + self.self_attn(self.input_layernorm(x), cache=cache, layer_index=layer_index)
+    def forward(self, x, rotary, future, cache=None, layer_index=None):
+        x = x + self.self_attn(self.input_layernorm(x), rotary, future, cache=cache, layer_index=layer_index)
         return x + self.mlp(self.post_attention_layernorm(x))
 
 
@@ -108,11 +112,17 @@ class Decoder(nn.Module):
         self.embed_tokens = nn.Embedding(config["vocab_size"], config["hidden_size"])
         self.layers = nn.ModuleList(DecoderLayer(config) for _ in range(config["num_hidden_layers"]))
         self.norm = RMSNorm(config["hidden_size"], config["rms_norm_eps"])
+        self.head_dim = config["hidden_size"] // config["num_attention_heads"]
+        self.theta = config["rope_theta"]
 
     def forward(self, token_ids, cache=None):
         hidden = self.embed_tokens(token_ids)
+        # Every layer sees the same positions, so compute the angles and mask once per call.
+        offset, length = cache.length if cache is not None else 0, token_ids.shape[1]
+        rotary = rope_angles(self.head_dim, self.theta, offset, length, device=hidden.device, dtype=hidden.dtype)
+        future = future_mask(offset, length, device=hidden.device)
         for index, layer in enumerate(self.layers):
-            hidden = layer(hidden, cache=cache, layer_index=index)
+            hidden = layer(hidden, rotary, future, cache=cache, layer_index=index)
         return self.norm(hidden)
 
 
