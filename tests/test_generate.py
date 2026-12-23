@@ -45,10 +45,10 @@ def test_resume_matches_uninterrupted(model, reference, k):
 
 
 def test_resume_check_catches_a_wrong_token(model, reference):
-    tokens, top2 = reference
+    tokens, logits = reference
     broken = tokens[:-1] + [(tokens[-1] + 1) % 256]
     with pytest.raises(AssertionError, match="position 49.*top-2 logit gap"):
-        assert_resume_matches(model, PROMPT, (broken, top2), 7)
+        assert_resume_matches(model, PROMPT, (broken, logits), 7)
 
 
 def test_stop_token_is_yielded_then_generation_ends(model, reference):
