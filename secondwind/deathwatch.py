@@ -41,7 +41,11 @@ def _check(error):
 
 
 def new_lock():
-    """A robust lock in memory that is shared with the worker, which gets it as an argument."""
+    """A robust lock in memory that is shared with the worker, which gets it as an argument.
+
+    Keep it, like everything else shared with a worker, until the process has been reaped. Memory
+    without a reference is reused, and a dying worker may still write to it.
+    """
     lock, attributes = RawArray(ctypes.c_long, 8), (ctypes.c_long * 8)()  # pthread_mutex_t is 40 or 48 bytes
     _check(libc.pthread_mutexattr_init(attributes))
     _check(libc.pthread_mutexattr_setpshared(attributes, PROCESS_SHARED))

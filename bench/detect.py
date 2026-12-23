@@ -31,7 +31,6 @@ import random
 import select
 import signal
 import statistics
-import subprocess
 import tempfile
 import threading
 import time
@@ -40,10 +39,10 @@ from multiprocessing.connection import wait
 from multiprocessing.shared_memory import SharedMemory
 from multiprocessing.sharedctypes import RawArray
 
-from common import add_common_arguments, describe, fixture_cases, save, weights_dir
+from common import add_common_arguments, describe, fixture_cases, gpu_memory, save, weights_dir
 from secondwind.backup import BackupProcess, Free, Open
 from secondwind.deathwatch import DeathWatch, hold, new_lock
-from secondwind.protocol import Done, Ready, Request, Started, Token
+from secondwind.protocol import Done, Failed, Ready, Request, Started, Token
 
 context = multiprocessing.get_context("spawn")
 libc = ctypes.CDLL(None, use_errno=True)
@@ -296,8 +295,9 @@ class RealWorker:
         commands, self.commands = context.Pipe(duplex=False)
         self.events, events = context.Pipe(duplex=False)
         self.probes = Probes()
+        self.heartbeat = new_heartbeat()  # Kept here: shared memory without an owner is given to the next worker.
         self.process = context.Process(target=real_worker, daemon=True,
-                                       args=(load, commands, events, new_heartbeat(), self.probes.for_victim()))
+                                       args=(load, commands, events, self.heartbeat, self.probes.for_victim()))
         self.process.start()
         commands.close()
         events.close()
@@ -311,19 +311,11 @@ class RealWorker:
         self.probes.close()
 
 
-def gpu_memory():
-    """Used MB of the first GPU, over all processes. nvidia-smi also works inside a sandbox."""
-    answer = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits", "--id=0"],
-                            capture_output=True, text=True).stdout.split()
-    return int(answer[0]) if answer else None
-
-
-def read_tokens(worker, count):
-    """Return when the last of `count` tokens arrived."""
-    while count:
-        if isinstance(worker.events.recv(), Token):
-            count -= 1
-    return time.monotonic()
+def receive(worker):
+    message = worker.events.recv()
+    if isinstance(message, Failed):
+        raise RuntimeError(message.reason)
+    return message
 
 
 def takeover(first, second, spec, owner, prompt, mode, by, name):
@@ -336,7 +328,7 @@ def takeover(first, second, spec, owner, prompt, mode, by, name):
     first.commands.send(Request(name, 1, prompt, [], limit, None, backup))
     tokens = []
     while len(tokens) < KILL_AFTER:
-        message = first.events.recv()
+        message = receive(first)
         if isinstance(message, Token):
             last_token_at = time.monotonic()
             tokens.append(message.token_id)
@@ -350,7 +342,7 @@ def takeover(first, second, spec, owner, prompt, mode, by, name):
             if ready is None:
                 raise RuntimeError(f"Nothing happened for 20 s: {seen}, {done}")
             if ready is second.events:
-                message = second.events.recv()
+                message = receive(second)
                 if isinstance(message, Started):
                     seen["started"] = now
                 elif isinstance(message, Token):
@@ -361,7 +353,7 @@ def takeover(first, second, spec, owner, prompt, mode, by, name):
             sign = next(sign for sign, source in waiting.items() if source is ready)
             if sign == "pipe":
                 try:
-                    message = first.events.recv()
+                    message = receive(first)
                     if isinstance(message, Token) and sent is None:
                         tokens.append(message.token_id)
                         last_token_at = now
@@ -373,7 +365,7 @@ def takeover(first, second, spec, owner, prompt, mode, by, name):
         if sent is None and by in seen:
             while by == "lock" and first.events.poll(0):  # Everything it sent is already in the pipe.
                 try:
-                    message = first.events.recv()
+                    message = receive(first)
                 except EOFError:
                     break
                 if isinstance(message, Token):
@@ -389,7 +381,7 @@ def takeover(first, second, spec, owner, prompt, mode, by, name):
     return {**row, **{key: 1000 * (at - last_token_at) for key, at in seen.items()}, "sent": 1000 * (sent - last_token_at)}
 
 
-def takeover_round(load, trials, device):
+def takeover_round(load, trials, device, vocabulary):
     """One more worker than crashes: each worker takes over from the one before, then dies itself."""
     owner = BackupProcess()
     before = gpu_memory() if device != "cpu" else None
@@ -401,7 +393,7 @@ def takeover_round(load, trials, device):
             assert isinstance(message, Ready)
         loaded = gpu_memory() if device != "cpu" else None
         for number, (by, mode, length) in enumerate(trials):
-            prompt = (text * (length // len(text) + 1))[:length - KILL_AFTER]
+            prompt = [token % vocabulary for token in (text * (length // len(text) + 1))[:length - KILL_AFTER]]
             rows.append(takeover(workers[number], workers[number + 1], message.spec, owner, prompt, mode, by, f"chat-{number}"))
             print(rows[-1], flush=True)
         if loaded is not None:
@@ -484,7 +476,7 @@ def main():
     for number, some in enumerate(rounds, 1):
         if not in_time(0.6):
             break
-        takeovers += attempt(takeover_round, load, some, args.device)
+        takeovers += attempt(takeover_round, load, some, args.device, 256 if args.tiny else 1 << 30)
         done(f"takeovers, round {number} of {len(rounds)}")
     if cuda:
         for _ in range(3):
