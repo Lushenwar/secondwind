@@ -6,6 +6,7 @@ import pytest
 
 from resume_check import NEW_TOKENS, run
 from secondwind.cpu import configure_cpu
+from secondwind.shared_weights import shared_weights_dir
 from secondwind.weights import load_model
 
 configure_cpu()
@@ -20,7 +21,7 @@ def pytest_generate_tests(metafunc):
 
 @pytest.fixture(scope="session")
 def real_model():
-    return load_model()
+    return load_model(shared_weights_dir())  # The same mapped file the workers use.
 
 
 @pytest.fixture(scope="session")

@@ -5,6 +5,7 @@ import pytest
 import torch
 from safetensors.torch import save_file
 
+from secondwind.shared_weights import shared_weights_dir
 from secondwind.weights import DEFAULT_MODEL_DIR, load_model, model_dir
 from tiny import TINY_CONFIG, make_tiny_model
 
@@ -47,3 +48,23 @@ def test_environment_variable_overrides_default_folder(tmp_path, monkeypatch):
     assert model_dir() == tmp_path
     with pytest.raises(FileNotFoundError, match="secondwind.download_model"):
         load_model()
+
+
+def test_shared_float32_copy_matches_and_is_refreshed(tmp_path, monkeypatch):
+    source, target = tmp_path / "source", tmp_path / "shared"
+    source.mkdir()
+    monkeypatch.setenv("SECONDWIND_MODEL_DIR", str(source))
+    saved = bf16_state()
+    write_checkpoint(source, saved)
+    loaded = load_model(shared_weights_dir(target)).state_dict()
+    assert all(torch.equal(value, saved[name].float()) for name, value in loaded.items())
+
+    inode = (target / "model.safetensors").stat().st_ino
+    shared_weights_dir(target)
+    assert (target / "model.safetensors").stat().st_ino == inode  # Reused, not rewritten.
+
+    saved["model.norm.weight"] += 1
+    write_checkpoint(source, saved)
+    refreshed = load_model(shared_weights_dir(target)).state_dict()
+    assert torch.equal(refreshed["model.norm.weight"], saved["model.norm.weight"].float())
+    assert [path.name for path in target.glob("partial-*")] == []
