@@ -14,6 +14,9 @@ def serve(load, commands, events):
     configure_cpu()
     model = load()
     spec = model.cache_spec()
+    # Warm up before reporting ready, so a takeover does not pay for first-use costs.
+    for _ in generate(model, [0], 2):
+        pass
     try:
         events.send(Ready(os.getpid(), spec))
         while True:
