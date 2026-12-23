@@ -4,17 +4,20 @@ import signal
 
 import torch
 
+from secondwind import heartbeat as heartbeats
 from secondwind.cpu import configure_cpu
 from secondwind.generate import generate
 from secondwind.kv_copy import checksums, open_backup
 from secondwind.protocol import Done, Failed, Ready, Started, Token
 
 
-def serve(load, commands, events):
+def serve(load, commands, events, heartbeat):
     """Run until the router closes the command pipe. `load` returns the model."""
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl+C is for the router, which then stops us.
+    heartbeats.start_beating(heartbeat)
     configure_cpu()
     model = load()
+    heartbeats.report_progress(heartbeat, model)
     spec = model.cache_spec()
     warm_up(model, spec)
     try:
@@ -65,7 +68,8 @@ def answer(model, spec, request, events):
     except OSError:
         raise
     except Exception as error:
-        events.send(Failed(*name, f"{type(error).__name__}: {error}"))
+        # Kept short: a pipe delivers up to 4096 bytes whole or not at all, even if we freeze here.
+        events.send(Failed(*name, f"{type(error).__name__}: {error}"[:800]))
     else:
         events.send(Done(*name, index))
     finally:

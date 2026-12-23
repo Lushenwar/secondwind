@@ -11,6 +11,11 @@ An attempt of 0 means every attempt. Points:
   no_done     every token sent, Done not sent
   stale       no kill: before token `index`, replay an old attempt and an old index
   hold        no kill: stop before sending token `index` and wait to be killed from outside
+Points where the worker gets stuck instead of dying:
+  freeze      SIGSTOP before sending token `index`
+  freeze_read SIGSTOP inside the forward pass that rereads the prompt and logged tokens
+  hang        the main thread sleeps forever before sending token `index`; the process runs on
+  slow        not stuck: that first forward pass takes `index` tenths of a second longer
 Points that need a backup, at the save that follows the computation of token `index`:
   mid_copy    half of the first new record copied, nothing published
   unpublished everything copied, length not published
@@ -25,6 +30,7 @@ import json
 import os
 import signal
 import struct
+import time
 from multiprocessing.reduction import ForkingPickler
 
 from secondwind.kv_copy import KVBackup
@@ -38,6 +44,10 @@ _nonce = itertools.count()
 def fault(*kills):
     """A request ID that tells the worker where to die. The nonce keeps it unique."""
     return json.dumps({"kill": kills, "nonce": next(_nonce)})
+
+
+def freeze():
+    os.kill(os.getpid(), signal.SIGSTOP)
 
 
 def die():
@@ -96,6 +106,9 @@ class Faults:
     def during_forward(self, *_):
         if "reread" in self.plan:
             die()
+        if "freeze_read" in self.plan:
+            freeze()
+        time.sleep(self.plan.pop("slow", 0) / 10)
 
     def send(self, message):
         if isinstance(message, Done) and "no_done" in self.plan:
@@ -113,6 +126,10 @@ class Faults:
                 self.events.send(message._replace(request_id="another", token_id=wrong))
             if "hold" in here:
                 signal.pause()
+            if "freeze" in here:
+                freeze()
+            if "hang" in here:
+                time.sleep(3600)
             if "unsent" in here:
                 die()
             if here & {"half_header", "half_body"}:
@@ -128,7 +145,7 @@ class Faults:
         self.events.send(message)
 
 
-def faulty_serve(load, commands, events):
+def faulty_serve(load, commands, events, heartbeat):
     faults = Faults(commands, events)
 
     def load_and_hook():
@@ -136,4 +153,4 @@ def faulty_serve(load, commands, events):
         model.register_forward_pre_hook(faults.before_forward)
         model.model.layers[1].register_forward_pre_hook(faults.during_forward)
         return model
-    serve(load_and_hook, faults, faults)
+    serve(load_and_hook, faults, faults, heartbeat)

@@ -1,14 +1,17 @@
-"""Streams one reply at a time from two workers and survives either being killed.
+"""Streams one reply at a time from two workers and survives either being killed or stuck.
 
-Known limits: if the router itself dies, the log and the reply are lost. A worker that
-is alive but stuck is not detected; only a worker that exits is.
+A dead worker is noticed because its pipe closes. A stuck one is noticed by its heartbeat and
+then killed, so from there on it is an ordinary death. Known limit: if the router itself
+dies, the log and the reply are lost.
 """
+import fcntl
 import itertools
 import multiprocessing
 import time
 from dataclasses import dataclass
 from multiprocessing.connection import wait
 
+from secondwind import heartbeat
 from secondwind.backup import BackupProcess, Free, Open, remove_orphan
 from secondwind.detokenizer import IncrementalDecoder
 from secondwind.protocol import Done, Failed, Ready, Reply, Started, Token
@@ -17,6 +20,8 @@ from secondwind.worker import serve
 WORKERS = 2
 MAX_ATTEMPTS = 5
 MAX_FAILED_STARTS = 3
+CHECK_EVERY = 0.1  # seconds between looks at the heartbeats
+COMMAND_PIPE_SIZE = 1 << 20
 
 
 class ReplyFailed(RuntimeError):
@@ -33,7 +38,11 @@ class WorkerHandle:
         context = multiprocessing.get_context("spawn")
         commands, self.commands = context.Pipe(duplex=False)
         self.events, events = context.Pipe(duplex=False)
-        self.process = context.Process(target=target, args=(load, commands, events), daemon=True)
+        # A request holds every token of the chat. It must fit in the pipe whole, or sending it
+        # to a worker that has just frozen would block the router too.
+        fcntl.fcntl(self.commands.fileno(), fcntl.F_SETPIPE_SZ, COMMAND_PIPE_SIZE)
+        self.heartbeat = heartbeat.new_heartbeat()
+        self.process = context.Process(target=target, args=(load, commands, events, self.heartbeat), daemon=True)
         self.process.start()
         # Only the worker may hold these ends, or its death would not close the pipe.
         commands.close()
@@ -42,6 +51,8 @@ class WorkerHandle:
         self.ready = False
         self.spec = None
         self.idle = False
+        self.started_at = self.busy_since = time.monotonic()
+        self.stuck = ""
 
     def reap(self):
         """Release a dead worker and return its exit code (-9 after SIGKILL)."""
@@ -68,6 +79,7 @@ class Death:
     restored: int | None = None      # positions that worker took from the backup
     reread: int | None = None        # positions it had to process again
     note: str = ""                   # why nothing was restored
+    stuck: str = ""                  # why the router killed it, if it did
 
     @property
     def pause(self):
@@ -80,14 +92,18 @@ class Router:
     """`load` returns the model and runs in each worker. Give one per worker to use two GPUs.
 
     `use_backup` may be changed between replies. It needs `backup=True` to have an effect.
+    `frozen_after` is how many seconds a worker may show no sign of life before it is killed.
     """
 
-    def __init__(self, load, *, tokenizer=None, target=serve, backup=True, notify=lambda message: None):
+    def __init__(self, load, *, tokenizer=None, target=serve, backup=True, notify=lambda message: None,
+                 frozen_after=heartbeat.FROZEN_AFTER):
         self._loads = list(load) if isinstance(load, (list, tuple)) else [load] * WORKERS
         if len(self._loads) != WORKERS:
             raise ValueError(f"Need one load function or {WORKERS}")
         self._target, self._notify = target, notify
         self.use_backup = backup
+        self._frozen_after = frozen_after
+        self._checked_at = self._trusted_since = time.monotonic()
         self._tokenizer = tokenizer
         self._ids = itertools.count(1)
         self._failed_starts = 0
@@ -212,7 +228,7 @@ class Router:
         worker = next((worker for worker in self.workers if worker.idle), None)
         if worker is None:
             return
-        self._active, worker.idle = worker, False
+        self._active, worker.idle, worker.busy_since = worker, False, time.monotonic()
         request = reply.next_request(self._open_backup(reply, worker))
         if request.attempt > 1:
             self._notify(f"worker {worker.pid} takes over after {len(request.logged)} tokens")
@@ -258,7 +274,12 @@ class Router:
 
     def _next_event(self):
         """Return (worker, message), or (worker, None) once the worker is dead."""
-        ready = wait([worker.events for worker in self.workers])[0]
+        while True:
+            ready = wait([worker.events for worker in self.workers], timeout=CHECK_EVERY)
+            self._kill_stuck_workers()
+            if ready:
+                ready = ready[0]
+                break
         worker = next(worker for worker in self.workers if worker.events is ready)
         try:
             message = worker.events.recv()
@@ -274,10 +295,29 @@ class Router:
             worker.idle = True
         return worker, message
 
+    def _kill_stuck_workers(self):
+        """SIGKILL also ends a stopped process. Its pipe then closes, which _next_event reports."""
+        now = time.monotonic()
+        since_check = now - self._checked_at
+        if since_check < CHECK_EVERY:
+            return
+        self._checked_at = now
+        if since_check > self._frozen_after / 2:
+            # Nobody asked for a token for a while, or the whole program was paused, workers
+            # included. Give everyone the full time again instead of blaming them for the gap.
+            self._trusted_since = now
+        for worker in self.workers:
+            if not worker.stuck:
+                worker.stuck = heartbeat.why_stuck(worker, now, self._trusted_since, self._frozen_after) or ""
+                if worker.stuck:
+                    self._notify(f"worker {worker.pid} {worker.stuck}, killing it")
+                    worker.process.kill()
+
     def _bury(self, worker, reply=None):
         detected_at = time.monotonic()
         death = Death(worker.pid, worker.reap(), worker is self._active, worker.slot,
-                      len(reply.tokens) if reply else 0, detected_at)
+                      len(reply.tokens) if reply else 0, detected_at,
+                      stuck=worker.stuck)
         self.deaths.append(death)
         self._notify(f"worker {worker.pid} died (exit code {death.exitcode})")
         if not worker.ready:
