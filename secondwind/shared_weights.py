@@ -11,7 +11,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import save_file
 
-from secondwind.weights import DEFAULT_MODEL_DIR, model_dir, require_checkpoint
+from secondwind.weights import DEFAULT_MODEL_DIR, model_dir, weight_files
 
 SHARED_DIR = DEFAULT_MODEL_DIR.with_name(DEFAULT_MODEL_DIR.name + "-fp32")
 
@@ -19,7 +19,7 @@ SHARED_DIR = DEFAULT_MODEL_DIR.with_name(DEFAULT_MODEL_DIR.name + "-fp32")
 def shared_weights_dir(target=SHARED_DIR):
     """Return a folder with float32 weights, converting the checkpoint on first use."""
     source = model_dir()
-    require_checkpoint(source)
+    weight_files(source)
     stat = (source / "model.safetensors").stat()
     stamp = f"{stat.st_size}-{stat.st_mtime_ns}"
     weights = target / "model.safetensors"

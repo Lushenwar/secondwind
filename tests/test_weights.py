@@ -68,3 +68,48 @@ def test_shared_float32_copy_matches_and_is_refreshed(tmp_path, monkeypatch):
     refreshed = load_model(shared_weights_dir(target)).state_dict()
     assert torch.equal(refreshed["model.norm.weight"], saved["model.norm.weight"].float())
     assert [path.name for path in target.glob("partial-*")] == []
+
+
+def test_model_id_is_the_checksum_of_the_weights_file(tmp_path):
+    state = bf16_state()
+    write_checkpoint(tmp_path, state)
+    first = load_model(tmp_path)
+    assert first.cache_spec()["model_id"] == first.weights_checksum
+    assert load_model(tmp_path).weights_checksum == first.weights_checksum  # From checksum.json.
+    state["model.layers.0.mlp.up_proj.weight"][0, 0] += 1
+    write_checkpoint(tmp_path, state)  # Same size, perhaps within the same clock tick.
+    assert load_model(tmp_path).weights_checksum != first.weights_checksum
+
+
+def test_sharded_checkpoint_loads_like_a_single_file(tmp_path):
+    state = bf16_state()
+    names = sorted(state)
+    parts = {"a.safetensors": names[::2], "b.safetensors": names[1::2]}
+    (tmp_path / "config.json").write_text(json.dumps(TINY_CONFIG), encoding="utf-8")
+    for file, part in parts.items():
+        save_file({name: state[name] for name in part}, str(tmp_path / file))
+    weight_map = {name: file for file, part in parts.items() for name in part}
+    (tmp_path / "model.safetensors.index.json").write_text(json.dumps({"weight_map": weight_map}), encoding="utf-8")
+    loaded = load_model(tmp_path).state_dict()
+    assert all(torch.equal(loaded[name], value.float()) for name, value in state.items())
+    (tmp_path / "b.safetensors").unlink()
+    with pytest.raises(FileNotFoundError, match="b.safetensors"):
+        load_model(tmp_path)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16])
+def test_device_and_dtype_are_applied(tmp_path, dtype):
+    write_checkpoint(tmp_path, bf16_state())
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = load_model(tmp_path, device=device, dtype=dtype)
+    cache = model.create_cache(4)
+    assert {(p.device.type, p.dtype) for p in model.parameters()} == {(device, dtype)}
+    assert (cache.keys.device.type, cache.keys.dtype) == (device, dtype)
+    assert model.cache_spec()["dtype"] == str(dtype).removeprefix("torch.")
+
+
+def test_missing_cuda_is_a_clear_error(tmp_path, monkeypatch):
+    write_checkpoint(tmp_path, bf16_state())
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    with pytest.raises(RuntimeError, match="CUDA is not available"):
+        load_model(tmp_path, device="cuda")
