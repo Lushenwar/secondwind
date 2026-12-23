@@ -1,0 +1,45 @@
+{
+ "step": "hf_match",
+ "gpu_request": "L4",
+ "arguments": "",
+ "exit_code": 0,
+ "container_s": 67.331050176,
+ "model": "Qwen2.5-3B",
+ "dtype": "float32",
+ "device": "NVIDIA L4",
+ "gpus": 1,
+ "python": "3.14.10",
+ "torch": "2.16.0+cu132",
+ "cuda": "13.2",
+ "driver": "620.70.10",
+ "commit": "58146ad3a0b2",
+ "transformers": "5.27.1",
+ "new_tokens": 50,
+ "cases": [
+  {
+   "case": "short",
+   "changed_at": null,
+   "max_logit_error": 1.1682510375976562e-05,
+   "top2_gap": null
+  },
+  {
+   "case": "code",
+   "changed_at": null,
+   "max_logit_error": 1.7642974853515625e-05,
+   "top2_gap": null
+  },
+  {
+   "case": "lighthouse",
+   "changed_at": null,
+   "max_logit_error": 2.09808349609375e-05,
+   "top2_gap": null
+  },
+  {
+   "case": "harbour",
+   "changed_at": null,
+   "max_logit_error": 1.239776611328125e-05,
+   "top2_gap": null
+  }
+ ],
+ "complete": true
+}

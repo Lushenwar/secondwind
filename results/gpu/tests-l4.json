@@ -1,0 +1,7 @@
+{
+ "step": "tests",
+ "gpu_request": "L4",
+ "arguments": "tests/test_weights.py tests/test_crash_real.py tests/test_hf_parity.py tests/test_resume.py",
+ "exit_code": 0,
+ "container_s": 213.256533194
+}

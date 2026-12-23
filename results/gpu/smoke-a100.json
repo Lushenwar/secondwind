@@ -1,0 +1,113 @@
+{
+ "step": "benchmark",
+ "gpu_request": "A100-40GB",
+ "arguments": "--dtype bfloat16 --repeats 1 --speed-repeats 1 --lengths 60 16000",
+ "exit_code": 0,
+ "container_s": 72.61194769299999,
+ "model": "Qwen2.5-3B",
+ "dtype": "bfloat16",
+ "device": "NVIDIA A100-SXM4-40GB",
+ "gpus": 1,
+ "python": "3.14.10",
+ "torch": "2.16.0+cu132",
+ "cuda": "13.2",
+ "driver": "620.70.10",
+ "commit": "67bdb63e8155",
+ "devices": [
+  "cuda",
+  "cuda"
+ ],
+ "kill_after": 8,
+ "seed": 0,
+ "started": "2026-12-23T05:36:58Z",
+ "parts": [
+  {
+   "length": 60,
+   "backup_mb": 2.220032,
+   "record_bytes": 36864,
+   "prefill_ms": 32.982453999998995,
+   "save_prompt_ms": 0.5578090000000202,
+   "restore_ms": 0.5508939999998574,
+   "save_token_ms": 0.19271799999742711
+  },
+  {
+   "length": 16000,
+   "backup_mb": 590.086144,
+   "record_bytes": 36864,
+   "prefill_ms": 725.5210840000004,
+   "save_prompt_ms": 52.56868200000042,
+   "restore_ms": 51.38554399999862,
+   "save_token_ms": 0.19106899999599136
+  }
+ ],
+ "speeds": [
+  {
+   "length": 16000,
+   "mode": "reread",
+   "first_token_ms": 730.1654489999976,
+   "tokens_per_s": 31.246832150898207
+  },
+  {
+   "length": 60,
+   "mode": "reread",
+   "first_token_ms": 35.00400699999773,
+   "tokens_per_s": 31.543781680712282
+  },
+  {
+   "length": 60,
+   "mode": "backup",
+   "first_token_ms": 41.98474100000027,
+   "tokens_per_s": 30.542472415469078
+  },
+  {
+   "length": 16000,
+   "mode": "backup",
+   "first_token_ms": 910.2684490000001,
+   "tokens_per_s": 25.185896321183193
+  }
+ ],
+ "crashes": [
+  {
+   "length": 60,
+   "mode": "reread",
+   "pause_ms": 188.1166079999943,
+   "detect_ms": 153.5656519999975,
+   "recover_ms": 34.5509559999968,
+   "first_ms": 0.0,
+   "from_slot": 0,
+   "different_from": null
+  },
+  {
+   "length": 60,
+   "mode": "backup",
+   "pause_ms": 218.73985399999896,
+   "detect_ms": 179.0954539999987,
+   "recover_ms": 4.830437999999049,
+   "first_ms": 34.8139620000012,
+   "from_slot": 1,
+   "different_from": null
+  },
+  {
+   "length": 16000,
+   "mode": "backup",
+   "pause_ms": 371.015407999991,
+   "detect_ms": 190.34106499999837,
+   "recover_ms": 140.7987479999946,
+   "first_ms": 39.87559499999804,
+   "from_slot": 0,
+   "different_from": null
+  },
+  {
+   "length": 16000,
+   "mode": "reread",
+   "pause_ms": 899.2501590000046,
+   "detect_ms": 167.21286300000315,
+   "recover_ms": 732.0372960000014,
+   "first_ms": 0.0,
+   "from_slot": 1,
+   "different_from": null
+  }
+ ],
+ "seconds": 60.0,
+ "complete": true
+}

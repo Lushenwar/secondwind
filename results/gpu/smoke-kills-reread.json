@@ -1,0 +1,76 @@
+{
+ "step": "gpu_kills",
+ "gpu_request": "L4",
+ "arguments": "--mode reread --kills 8 --seed 99",
+ "exit_code": 0,
+ "container_s": 41.987810346,
+ "model": "Qwen2.5-0.5B",
+ "dtype": "float32",
+ "device": "NVIDIA L4",
+ "gpus": 1,
+ "python": "3.14.10",
+ "torch": "2.16.0+cu132",
+ "cuda": "13.2",
+ "driver": "620.70.10",
+ "commit": "67bdb63e8155",
+ "mode": "reread",
+ "seed": 99,
+ "near_tie": 0.01,
+ "replies": [
+  {
+   "prompt": 205,
+   "limit": 39,
+   "where": "unsent at 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 34,
+   "where": "reread at 31",
+   "changed_at": null
+  },
+  {
+   "prompt": 19,
+   "limit": 14,
+   "where": "unsent at 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 226,
+   "limit": 6,
+   "where": "outside at 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 8,
+   "limit": 28,
+   "where": "half_header at 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 13,
+   "where": "outside at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 32,
+   "limit": 39,
+   "where": "unsent at 32",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 11,
+   "where": "outside at 10",
+   "changed_at": null
+  }
+ ],
+ "seconds": 35.2,
+ "sigkills": 8,
+ "other_exits": 0,
+ "changed": 0,
+ "wrong": 0,
+ "smallest_gap": 0.0029163360595703125,
+ "complete": true
+}

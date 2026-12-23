@@ -3,4 +3,7 @@ models/
 __pycache__/
 .pytest_cache/
 *.safetensors
-results/
+results/*
+!results/gpu/
+!results/summary.md
+!results/*.svg

@@ -1,0 +1,242 @@
+"""Turn the saved GPU runs into tables and charts. Needs no GPU and no network.
+
+    python bench/report.py
+
+Reads results/gpu/*.json. Writes results/summary.md, the charts in results/, and the part of
+README.md between the two "results" markers, so no number there is typed by hand.
+"""
+import json
+import math
+import statistics
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNS = ROOT / "results" / "gpu"
+MODES = ("reread", "backup")
+BLUE, ORANGE, INK, MUTED, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e6e6e6"
+
+
+def load_runs(folder=RUNS):
+    """Finished benchmark runs, smoke tests left out, merged by setup. Every repeat counts equally."""
+    setups = defaultdict(lambda: {"crashes": [], "speeds": [], "parts": [], "files": [], "commits": set()})
+    for path in sorted(folder.glob("*.json")):
+        run = json.loads(path.read_text(encoding="utf-8"))
+        if run.get("step") != "benchmark" or path.name.startswith("smoke") or not run.get("complete"):
+            continue
+        gpu = run["device"].replace("NVIDIA ", "").split("-")[0]
+        gpus = len(set(run["devices"]))
+        setup = setups[run["model"].removeprefix("Qwen2.5-"), run["dtype"], gpu, gpus]
+        for key in ("crashes", "speeds", "parts"):
+            setup[key] += run[key]
+        setup["files"].append(path.name)
+        setup["commits"].add(run["commit"])
+    return dict(setups)
+
+
+def spread(values):
+    return statistics.median(values), min(values), max(values)
+
+
+def pauses(setup, length, mode, key="pause_ms"):
+    return [row[key] for row in setup["crashes"] if (row["length"], row["mode"]) == (length, mode)]
+
+
+def lengths(setup):
+    return sorted({row["length"] for row in setup["crashes"]})
+
+
+def wins_from(setup):
+    """The first length from which every backup pause beats every reread pause, there and beyond."""
+    first = None
+    for length in reversed(lengths(setup)):
+        if max(pauses(setup, length, "backup")) >= min(pauses(setup, length, "reread")):
+            break
+        first = length
+    return first
+
+
+def name(key, dtype=True):
+    size, kind, gpu, gpus = key
+    return f"{size}{', ' + {'float32': 'fp32', 'bfloat16': 'bf16'}[kind] if dtype else ''}, " + (
+        f"one {gpu}" if gpus == 1 else f"two {gpu}s")
+
+
+def order(key):
+    size, kind, gpu, gpus = key
+    return gpu != "L4", gpus, float(size[:-1]), kind == "bfloat16"
+
+
+def full_table(key, setup):
+    changed = sum(row["different_from"] is not None for row in setup["crashes"])
+    lines = [f"### {name(key)}", "",
+             f"{len(setup['files'])} runs ({', '.join(setup['files'])}), commit {', '.join(sorted(setup['commits']))}. "
+             f"{len(setup['crashes'])} crashes, {changed} replies changed.", "",
+             "| tokens | mode | n | pause ms, median (min-max) | detect | restore or reread | first new token | "
+             "tokens/s | first token of a chat, ms | backup MB |", "|" + "---:|" * 10]
+    for length in lengths(setup):
+        megabytes = next(row["backup_mb"] for row in setup["parts"] if row["length"] == length)
+        for mode in MODES:
+            middle, low, high = spread(pauses(setup, length, mode))
+            fast = [row for row in setup["speeds"] if (row["length"], row["mode"]) == (length, mode)]
+            stage = [statistics.median(pauses(setup, length, mode, key)) for key in ("detect_ms", "recover_ms", "first_ms")]
+            lines.append(
+                f"| {length} | {mode} | {len(pauses(setup, length, mode))} | {middle:.0f} ({low:.0f}-{high:.0f}) | "
+                f"{stage[0]:.0f} | {stage[1]:.0f} | {f'{stage[2]:.0f}' if mode == 'backup' else 'same pass'} | "
+                f"{statistics.median(row['tokens_per_s'] for row in fast):.1f} | "
+                f"{statistics.median(row['first_token_ms'] for row in fast):.0f} | "
+                f"{f'{megabytes:.1f}' if mode == 'backup' else '-'} |")
+    return "\n".join(lines) + "\n"
+
+
+def main_table(setups):
+    fp32, bf16 = (setups["0.5B", kind, "L4", 1] for kind in ("float32", "bfloat16"))
+    lines = ["| tokens in the chat | fp32, reread | fp32, backup | bf16, reread | bf16, backup |", "|" + "---:|" * 5]
+    for length in lengths(fp32):
+        cells = []
+        for setup in (fp32, bf16):
+            middle = {mode: statistics.median(pauses(setup, length, mode)) for mode in MODES}
+            for mode in MODES:
+                cells.append(f"{middle[mode]:.0f}")
+        lines.append(f"| {length:,} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def win_table(setups):
+    lines = ["| model and GPU | backup clearly wins from | pause at 16,000 tokens: reread | backup |", "|---|---:|---:|---:|"]
+    for key in sorted(setups, key=order):
+        setup, first = setups[key], wins_from(setups[key])
+        last = [f"{statistics.median(pauses(setup, 16000, mode)):.0f} ms" for mode in MODES]
+        lines.append(f"| {name(key)} | {f'{first:,} tokens' if first else 'never, up to 16,000'} | {last[0]} | {last[1]} |")
+    return "\n".join(lines)
+
+
+def chart(title, subtitle, panels):
+    """Small multiples of pause against chat length: a line through the medians, bars from min to max."""
+    width, height, left, top, gap = 330, 250, 58, 104, 34
+    total = left + len(panels) * width + (len(panels) - 1) * gap + 20
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total} {top + height + 62}" role="img" '
+           f'font-family="system-ui, -apple-system, Segoe UI, sans-serif">', f"<title>{title}</title>",
+           '<rect width="100%" height="100%" rx="8" fill="#ffffff"/>',
+           f'<text x="20" y="30" font-size="17" font-weight="600" fill="{INK}">{title}</text>',
+           f'<text x="20" y="50" font-size="12.5" fill="{MUTED}">{subtitle}</text>']
+    for index, (color, label) in enumerate(((ORANGE, "Reread the chat"), (BLUE, "Restore the KV backup"))):
+        x = 20 + 150 * index
+        out.append(f'<rect x="{x}" y="64" width="14" height="4" rx="2" fill="{color}"/>'
+                   f'<text x="{x + 20}" y="71" font-size="12.5" fill="{INK}">{label}</text>')
+    low, high = math.log(100), math.log(10000)
+
+    def y_at(ms):
+        return top + height * (1 - (math.log(ms) - low) / (high - low))
+
+    x_low, x_high = math.log(50), math.log(20000)
+    for number, (label, setup) in enumerate(panels):
+        x0 = left + number * (width + gap)
+
+        def x_at(length):
+            return x0 + width * (math.log(length) - x_low) / (x_high - x_low)
+
+        out.append(f'<text x="{x0}" y="{top - 9}" font-size="13" font-weight="600" fill="{INK}">{label}</text>')
+        for ms, text in ((100, "0.1 s"), (200, "0.2"), (500, "0.5"), (1000, "1 s"), (2000, "2"), (5000, "5"), (10000, "10 s")):
+            out.append(f'<line x1="{x0}" x2="{x0 + width}" y1="{y_at(ms):.1f}" y2="{y_at(ms):.1f}" stroke="{GRID}"/>')
+            if number == 0:
+                out.append(f'<text x="{x0 - 8}" y="{y_at(ms) + 4:.1f}" font-size="11.5" text-anchor="end" fill="{MUTED}">{text}</text>')
+        for length, text in ((60, "60"), (250, "250"), (1000, "1K"), (4000, "4K"), (16000, "16K")):
+            out.append(f'<text x="{x_at(length):.1f}" y="{top + height + 18}" font-size="11.5" text-anchor="middle" fill="{MUTED}">{text}</text>')
+        for mode, color, shift in (("reread", ORANGE, -2), ("backup", BLUE, 2)):
+            points = [(x_at(length) + shift, *map(y_at, spread(pauses(setup, length, mode)))) for length in lengths(setup)]
+            for x, _, bottom, up in points:
+                out.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{bottom:.1f}" y2="{up:.1f}" stroke="{color}" stroke-width="2" stroke-opacity=".45"/>')
+            path = " ".join(f"{x:.1f},{y:.1f}" for x, y, _, _ in points)
+            out.append(f'<polyline points="{path}" fill="none" stroke="{color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>')
+            for x, y, _, _ in points:
+                out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{color}" stroke="#ffffff" stroke-width="2" paint-order="stroke"/>')
+            x, y, _, _ = points[-1]
+            value = statistics.median(pauses(setup, lengths(setup)[-1], mode)) / 1000
+            out.append(f'<text x="{x:.1f}" y="{y + (22 if mode == 'backup' else -12):.1f}" font-size="12" font-weight="600" text-anchor="middle" fill="{INK}">{value:.2f} s</text>')
+    out.append(f'<text x="{left}" y="{top + height + 44}" font-size="12" fill="{MUTED}">Tokens in the chat when the worker is '
+               f'killed (log scale). Dots are medians, bars run from the fastest to the slowest crash.</text></svg>')
+    return "\n".join(out) + "\n"
+
+
+def kill_table(folder=RUNS):
+    totals = defaultdict(lambda: [0, 0, []])
+    for path in sorted(folder.glob("kills-*.json")):
+        run = json.loads(path.read_text(encoding="utf-8"))
+        if run["exit_code"] or not run["complete"] or run["wrong"] or run["other_exits"]:
+            raise SystemExit(f"{path.name} did not pass")
+        row = totals[run["dtype"] == "bfloat16", run["mode"] == "backup"]
+        row[0] += run["sigkills"]
+        row[1] += run["changed"]
+        row[2] += [reply["top2_gap"] for reply in run["replies"] if reply["changed_at"] is not None]
+    lines = ["| dtype | recovery | SIGKILLs | replies changed | gap between the two best logits there |", "|---|---|---:|---:|---:|"]
+    for (bf16, backup), (kills, changed, gaps) in sorted(totals.items()):
+        lines.append(f"| {'bf16' if bf16 else 'fp32'} | {'backup' if backup else 'reread'} | {kills} | {changed} | "
+                     f"{f'{min(gaps):.3g} to {max(gaps):.3g}' if gaps else '-'} |")
+    return "\n".join(lines)
+
+
+def readme_block(setups):
+    main = [setups["0.5B", kind, "L4", 1] for kind in ("float32", "bfloat16")]
+    repeats = len(pauses(main[0], 1000, "backup"))
+    slowdown = [100 * (1 - statistics.median(row["tokens_per_s"] for row in setup["speeds"] if (row["length"], row["mode"]) == (length, "backup"))
+                       / statistics.median(row["tokens_per_s"] for row in setup["speeds"] if (row["length"], row["mode"]) == (length, "reread")))
+                for setup in main for length in lengths(setup)]
+    delays = [statistics.median(row["first_token_ms"] for row in setup["speeds"] if (row["length"], row["mode"]) == (16000, "backup"))
+              - statistics.median(row["first_token_ms"] for row in setup["speeds"] if (row["length"], row["mode"]) == (16000, "reread"))
+              for setup in main]
+    megabytes = [next(row["backup_mb"] for row in setup["parts"] if row["length"] == 16000) for setup in main]
+    detect = statistics.median(row["detect_ms"] for setup in main for row in setup["crashes"])
+    crashes = [row for setup in setups.values() for row in setup["crashes"]]
+    changed = [row for row in crashes if row["different_from"] is not None]
+    by_mode = {mode: (sum(row["mode"] == mode for row in changed), sum(row["mode"] == mode for row in crashes)) for mode in MODES}
+    gaps = f" There the two best tokens were at most {max(row['top2_gap'] for row in changed):.3g} logits apart." if changed else ""
+    return "\n".join([
+        "![Pause after a crash against chat length](results/main.svg)", "",
+        f"Median pause in milliseconds, Qwen2.5-0.5B on one NVIDIA L4, {repeats} crashes per number:", "",
+        main_table(setups), "",
+        f"- **Finding the dead worker** takes about {detect:.0f} ms of every pause, with or without a backup.",
+        f"- **Speed:** with the backup on, the median tokens per second were {statistics.median(slowdown):.1f}% lower in the middle case ({min(slowdown):.1f}% to {max(slowdown):.1f}% across lengths).",
+        f"- **First token:** at 16,000 tokens it comes {delays[0]:.0f} ms later in fp32 and {delays[1]:.0f} ms later in bf16, because the prompt is saved first.",
+        f"- **Memory:** a 16,000-token backup takes {megabytes[0]:.0f} MB in fp32 and {megabytes[1]:.0f} MB in bf16.",
+        f"- **Same reply:** after these crashes, {by_mode['backup'][0]} of {by_mode['backup'][1]} replies changed with the backup "
+        f"and {by_mode['reread'][0]} of {by_mode['reread'][1]} with rereading.{gaps}", "",
+        "### Random kills", "",
+        "Workers were killed with SIGKILL at random moments, half-sent messages and half-made copies included. A reply counts as "
+        "changed if any token differs from the uninterrupted one. No reply lost or repeated a token.", "", kill_table(), "",
+        "### Where the backup wins", "",
+        "\"Clearly wins\" means that at this length and every longer one, the slowest backup pause beat the fastest reread:", "",
+        win_table(setups), "",
+        "![Larger models](results/sizes.svg)", "", "![Other GPU setups](results/gpus.svg)"])
+
+
+def replace_block(text, block):
+    start, end = "<!-- results: written by bench/report.py -->", "<!-- end of results -->"
+    before, rest = text.split(start)
+    return f"{before}{start}\n{block}\n{end}{rest.split(end)[1]}"
+
+
+def build(folder=RUNS):
+    """Return every generated file as {path: text}, README included."""
+    setups = load_runs(folder)
+    small, results = ("0.5B", "bfloat16", "L4", 1), ROOT / "results"
+    tables = "\n".join(full_table(key, setups[key]) for key in sorted(setups, key=order))
+    return {
+        results / "summary.md": "# GPU results\n\nWritten by `python bench/report.py` from the files in `gpu/`. "
+                                "All stages are medians, in ms.\nIn reread mode one forward pass both rereads the chat and "
+                                "gives the next token, so it cannot be split.\n\n" + win_table(setups) + "\n\n" + tables,
+        results / "main.svg": chart("The longer the chat, the more a KV backup saves", "Pause the user sees when a worker is killed. Qwen2.5-0.5B, both workers on one L4.",
+                                    [("fp32", setups["0.5B", "float32", "L4", 1]), ("bf16", setups[small])]),
+        results / "sizes.svg": chart("Larger models", "Pause after a crash on one L4, bf16.",
+                                     [(f"Qwen2.5-{size}", setups[size, "bfloat16", "L4", 1]) for size in ("0.5B", "1.5B", "3B")]),
+        results / "gpus.svg": chart("Other GPU setups", "Pause after a crash, Qwen2.5-0.5B, bf16.",
+                                    [("One L4, shared by both workers", setups[small]), ("Two L4s, one worker each", setups["0.5B", "bfloat16", "L4", 2]),
+                                     ("One A100", setups["0.5B", "bfloat16", "A100", 1])]),
+        ROOT / "README.md": replace_block((ROOT / "README.md").read_text(encoding="utf-8"), readme_block(setups)),
+    }
+
+
+if __name__ == "__main__":
+    for path, text in build().items():
+        path.write_text(text, encoding="utf-8")
+        print(f"wrote {path.relative_to(ROOT)}")

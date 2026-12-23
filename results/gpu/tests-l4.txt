@@ -1,0 +1,103 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /root/secondwind
+configfile: pytest.ini
+plugins: huggingface_hub-2.8.0, anyio-4.16.0
+collecting ... collected 56 items
+
+tests/test_weights.py::test_bf16_checkpoint_loads_exactly_as_float32 PASSED [  1%]
+tests/test_weights.py::test_wrong_tensor_names_are_rejected[missing] PASSED [  3%]
+tests/test_weights.py::test_wrong_tensor_names_are_rejected[extra] PASSED [  5%]
+tests/test_weights.py::test_environment_variable_overrides_default_folder PASSED [  7%]
+tests/test_weights.py::test_shared_float32_copy_matches_and_is_refreshed PASSED [  8%]
+tests/test_weights.py::test_model_id_is_the_checksum_of_the_weights_file PASSED [ 10%]
+tests/test_weights.py::test_sharded_checkpoint_loads_like_a_single_file PASSED [ 12%]
+tests/test_weights.py::test_device_and_dtype_are_applied[dtype0] PASSED  [ 14%]
+tests/test_weights.py::test_device_and_dtype_are_applied[dtype1] PASSED  [ 16%]
+tests/test_weights.py::test_missing_cuda_is_a_clear_error PASSED         [ 17%]
+tests/test_crash_real.py::test_character_split_by_a_crash_prints_whole[1] PASSED [ 19%]
+tests/test_crash_real.py::test_character_split_by_a_crash_prints_whole[2] PASSED [ 21%]
+tests/test_crash_real.py::test_character_split_by_a_crash_prints_whole[3] PASSED [ 23%]
+tests/test_crash_real.py::test_real_model_survives_kill_and_matches_hugging_face[reread-short-20] PASSED [ 25%]
+tests/test_hf_parity.py::test_cached_reply_matches_hugging_face[short] PASSED [ 26%]
+tests/test_resume.py::test_resume_matches_uninterrupted[short-0] PASSED  [ 28%]
+tests/test_crash_real.py::test_real_model_survives_kill_and_matches_hugging_face[reread-code-20] PASSED [ 30%]
+tests/test_hf_parity.py::test_cached_reply_matches_hugging_face[code] PASSED [ 32%]
+tests/test_resume.py::test_resume_matches_uninterrupted[short-1] PASSED  [ 33%]
+tests/test_crash_real.py::test_real_model_survives_kill_and_matches_hugging_face[reread-lighthouse-20] PASSED [ 35%]
+tests/test_hf_parity.py::test_cached_reply_matches_hugging_face[lighthouse] PASSED [ 37%]
+tests/test_resume.py::test_resume_matches_uninterrupted[short-7] PASSED  [ 39%]
+tests/test_crash_real.py::test_real_model_survives_kill_and_matches_hugging_face[reread-harbour-20] PASSED [ 41%]
+tests/test_hf_parity.py::test_cached_reply_matches_hugging_face[harbour] PASSED [ 42%]
+tests/test_resume.py::test_resume_matches_uninterrupted[short-25] PASSED [ 44%]
+tests/test_crash_real.py::test_real_model_survives_kill_and_matches_hugging_face[backup-short-20] PASSED [ 46%]
+tests/test_resume.py::test_resume_matches_uninterrupted[short-49] PASSED [ 48%]
+tests/test_crash_real.py::test_real_model_survives_kill_and_matches_hugging_face[backup-code-20] PASSED [ 50%]
+tests/test_resume.py::test_resume_matches_uninterrupted[code-0] PASSED   [ 51%]
+tests/test_crash_real.py::test_real_model_survives_kill_and_matches_hugging_face[backup-lighthouse-20] PASSED [ 53%]
+tests/test_resume.py::test_resume_matches_uninterrupted[code-1] PASSED   [ 55%]
+tests/test_crash_real.py::test_real_model_survives_kill_and_matches_hugging_face[backup-harbour-20] PASSED [ 57%]
+tests/test_crash_real.py::test_real_model_survives_a_kill_at[backup-before_first_token] PASSED [ 58%]
+tests/test_crash_real.py::test_real_model_survives_a_kill_at[backup-mid_reply] PASSED [ 60%]
+tests/test_crash_real.py::test_real_model_survives_a_kill_at[backup-mid_copy] PASSED [ 62%]
+tests/test_crash_real.py::test_real_model_survives_a_kill_at[backup-during_recovery] PASSED [ 64%]
+tests/test_crash_real.py::test_real_model_survives_a_kill_at[backup-frozen] PASSED [ 66%]
+tests/test_resume.py::test_resume_matches_uninterrupted[code-7] PASSED   [ 67%]
+tests/test_crash_real.py::test_real_model_survives_a_kill_at[reread-before_first_token] PASSED [ 69%]
+tests/test_crash_real.py::test_real_model_survives_a_kill_at[reread-mid_reply] PASSED [ 71%]
+tests/test_crash_real.py::test_real_model_survives_a_kill_at[reread-mid_copy] PASSED [ 73%]
+tests/test_crash_real.py::test_real_model_survives_a_kill_at[reread-during_recovery] PASSED [ 75%]
+tests/test_crash_real.py::test_real_model_survives_a_kill_at[reread-frozen] PASSED [ 76%]
+tests/test_hf_parity.py::test_fixture_is_complete PASSED                 [ 78%]
+tests/test_resume.py::test_resume_matches_uninterrupted[code-25] PASSED  [ 80%]
+tests/test_resume.py::test_resume_matches_uninterrupted[code-49] PASSED  [ 82%]
+tests/test_resume.py::test_resume_matches_uninterrupted[lighthouse-0] PASSED [ 83%]
+tests/test_resume.py::test_resume_matches_uninterrupted[lighthouse-1] PASSED [ 85%]
+tests/test_resume.py::test_resume_matches_uninterrupted[lighthouse-7] PASSED [ 87%]
+tests/test_resume.py::test_resume_matches_uninterrupted[lighthouse-25] PASSED [ 89%]
+tests/test_resume.py::test_resume_matches_uninterrupted[lighthouse-49] PASSED [ 91%]
+tests/test_resume.py::test_resume_matches_uninterrupted[harbour-0] PASSED [ 92%]
+tests/test_resume.py::test_resume_matches_uninterrupted[harbour-1] PASSED [ 94%]
+tests/test_resume.py::test_resume_matches_uninterrupted[harbour-7] PASSED [ 96%]
+tests/test_resume.py::test_resume_matches_uninterrupted[harbour-25] PASSED [ 98%]
+tests/test_resume.py::test_resume_matches_uninterrupted[harbour-49] PASSED [100%]
+
+==================================== PASSES ====================================
+___ test_real_model_survives_kill_and_matches_hugging_face[reread-short-20] ____
+----------------------------- Captured stdout call -----------------------------
+short: killed at 20 tokens, processed 25 of 25 again, pause 0.20 s
+________________ test_cached_reply_matches_hugging_face[short] _________________
+----------------------------- Captured stdout call -----------------------------
+short: 50 tokens equal, max top-5 logit error 9.06e-05
+____ test_real_model_survives_kill_and_matches_hugging_face[reread-code-20] ____
+----------------------------- Captured stdout call -----------------------------
+code: killed at 20 tokens, processed 62 of 62 again, pause 0.20 s
+_________________ test_cached_reply_matches_hugging_face[code] _________________
+----------------------------- Captured stdout call -----------------------------
+code: 50 tokens equal, max top-5 logit error 5.15e-05
+_ test_real_model_survives_kill_and_matches_hugging_face[reread-lighthouse-20] _
+----------------------------- Captured stdout call -----------------------------
+lighthouse: killed at 20 tokens, processed 267 of 267 again, pause 0.20 s
+______________ test_cached_reply_matches_hugging_face[lighthouse] ______________
+----------------------------- Captured stdout call -----------------------------
+lighthouse: 50 tokens equal, max top-5 logit error 4.58e-05
+__ test_real_model_survives_kill_and_matches_hugging_face[reread-harbour-20] ___
+----------------------------- Captured stdout call -----------------------------
+harbour: killed at 20 tokens, processed 614 of 614 again, pause 0.22 s
+_______________ test_cached_reply_matches_hugging_face[harbour] ________________
+----------------------------- Captured stdout call -----------------------------
+harbour: 50 tokens equal, max top-5 logit error 4.39e-05
+___ test_real_model_survives_kill_and_matches_hugging_face[backup-short-20] ____
+----------------------------- Captured stdout call -----------------------------
+short: killed at 20 tokens, processed 1 of 25 again, pause 0.19 s
+____ test_real_model_survives_kill_and_matches_hugging_face[backup-code-20] ____
+----------------------------- Captured stdout call -----------------------------
+code: killed at 20 tokens, processed 1 of 62 again, pause 0.20 s
+_ test_real_model_survives_kill_and_matches_hugging_face[backup-lighthouse-20] _
+----------------------------- Captured stdout call -----------------------------
+lighthouse: killed at 20 tokens, processed 1 of 267 again, pause 0.20 s
+__ test_real_model_survives_kill_and_matches_hugging_face[backup-harbour-20] ___
+----------------------------- Captured stdout call -----------------------------
+harbour: killed at 20 tokens, processed 1 of 614 again, pause 0.20 s
+======================== 56 passed in 203.69s (0:03:23) ========================

@@ -1,0 +1,42 @@
+{
+ "step": "check_shared",
+ "gpu_request": "L4",
+ "arguments": "",
+ "exit_code": 0,
+ "container_s": 30.029085605000002,
+ "model": "Qwen2.5-0.5B",
+ "dtype": "float32",
+ "device": "NVIDIA L4",
+ "gpus": 1,
+ "python": "3.14.10",
+ "torch": "2.16.0+cu132",
+ "cuda": "13.2",
+ "driver": "620.70.10",
+ "commit": "80044daf7f68",
+ "kernel": "4.19.0-gvisor",
+ "cores": 20,
+ "shm_free_gb": 361.04,
+ "pageable": {
+  "writer_exit_code": -9,
+  "intact_after_kill": true,
+  "pin_ms": 0.001,
+  "1_to_shared_ms": 0.0398,
+  "1_from_shared_ms": 0.0402,
+  "1000_to_shared_ms": 5.0585,
+  "1000_from_shared_ms": 5.3197,
+  "16000_to_shared_ms": 76.6468,
+  "16000_from_shared_ms": 82.6284
+ },
+ "pinned": {
+  "writer_exit_code": -9,
+  "intact_after_kill": true,
+  "pin_ms": 12.44,
+  "1_to_shared_ms": 0.0328,
+  "1_from_shared_ms": 0.0414,
+  "1000_to_shared_ms": 1.9064,
+  "1000_from_shared_ms": 2.0339,
+  "16000_to_shared_ms": 30.0287,
+  "16000_from_shared_ms": 31.998
+ },
+ "passed": true
+}

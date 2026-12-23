@@ -1,0 +1,628 @@
+{
+ "step": "gpu_kills",
+ "gpu_request": "L4",
+ "arguments": "--mode reread --kills 100 --seed 2",
+ "exit_code": 0,
+ "container_s": 316.291265872,
+ "model": "Qwen2.5-0.5B",
+ "dtype": "float32",
+ "device": "NVIDIA L4",
+ "gpus": 1,
+ "python": "3.14.10",
+ "torch": "2.16.0+cu132",
+ "cuda": "13.2",
+ "driver": "620.70.10",
+ "commit": "67bdb63e8155",
+ "mode": "reread",
+ "seed": 2,
+ "near_tie": 0.01,
+ "replies": [
+  {
+   "prompt": 5,
+   "limit": 24,
+   "where": "unsent at 23",
+   "changed_at": null
+  },
+  {
+   "prompt": 183,
+   "limit": 39,
+   "where": "start at 37",
+   "changed_at": null
+  },
+  {
+   "prompt": 192,
+   "limit": 24,
+   "where": "outside at 16",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 30,
+   "where": "sent at 29",
+   "changed_at": null
+  },
+  {
+   "prompt": 7,
+   "limit": 16,
+   "where": "half_header at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 34,
+   "limit": 33,
+   "where": "sent at 32",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 34,
+   "where": "sent at 22",
+   "changed_at": null
+  },
+  {
+   "prompt": 410,
+   "limit": 30,
+   "where": "half_header at 15",
+   "changed_at": null
+  },
+  {
+   "prompt": 82,
+   "limit": 23,
+   "where": "outside at 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 96,
+   "limit": 21,
+   "where": "unsent at 19",
+   "changed_at": null
+  },
+  {
+   "prompt": 278,
+   "limit": 33,
+   "where": "no_done at 19",
+   "changed_at": null
+  },
+  {
+   "prompt": 70,
+   "limit": 5,
+   "where": "sent at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 36,
+   "limit": 37,
+   "where": "start at 17",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 18,
+   "where": "half_header at 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 4,
+   "where": "sent at 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 5,
+   "where": "start at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 9,
+   "where": "unsent at 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 16,
+   "where": "unsent at 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 32,
+   "where": "start at 19",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 10,
+   "where": "outside at 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 33,
+   "limit": 2,
+   "where": "outside at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 96,
+   "limit": 21,
+   "where": "unsent at 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 572,
+   "limit": 9,
+   "where": "start at 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 32,
+   "limit": 30,
+   "where": "half_header at 16",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 29,
+   "where": "reread at 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 17,
+   "where": "no_done at 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 25,
+   "where": "no_done at 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 7,
+   "where": "start at 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 34,
+   "where": "outside at 29",
+   "changed_at": null
+  },
+  {
+   "prompt": 216,
+   "limit": 28,
+   "where": "no_done at 16",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 38,
+   "where": "unsent at 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 20,
+   "limit": 34,
+   "where": "reread at 23",
+   "changed_at": null
+  },
+  {
+   "prompt": 20,
+   "limit": 27,
+   "where": "reread at 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 27,
+   "where": "outside at 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 2,
+   "where": "sent at 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 13,
+   "where": "reread at 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 354,
+   "limit": 26,
+   "where": "reread at 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 26,
+   "where": "half_header at 22",
+   "changed_at": null
+  },
+  {
+   "prompt": 510,
+   "limit": 19,
+   "where": "sent at 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 179,
+   "limit": 34,
+   "where": "outside at 26",
+   "changed_at": null
+  },
+  {
+   "prompt": 146,
+   "limit": 11,
+   "where": "outside at 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 508,
+   "limit": 7,
+   "where": "reread at 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 16,
+   "limit": 6,
+   "where": "start at 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 338,
+   "limit": 29,
+   "where": "unsent at 16",
+   "changed_at": null
+  },
+  {
+   "prompt": 8,
+   "limit": 7,
+   "where": "sent at 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 162,
+   "limit": 30,
+   "where": "half_header at 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 47,
+   "limit": 10,
+   "where": "outside at 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 403,
+   "limit": 33,
+   "where": "start at 30",
+   "changed_at": null
+  },
+  {
+   "prompt": 66,
+   "limit": 31,
+   "where": "sent at 30",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 13,
+   "where": "no_done at 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 34,
+   "where": "outside at 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 37,
+   "where": "no_done at 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 13,
+   "where": "half_body at 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 11,
+   "limit": 1,
+   "where": "no_done at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 13,
+   "limit": 5,
+   "where": "sent at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 22,
+   "where": "outside at 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 82,
+   "limit": 23,
+   "where": "unsent at 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 39,
+   "limit": 32,
+   "where": "no_done at 29",
+   "changed_at": null
+  },
+  {
+   "prompt": 42,
+   "limit": 36,
+   "where": "outside at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 17,
+   "limit": 14,
+   "where": "half_body at 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 43,
+   "limit": 5,
+   "where": "half_body at 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 80,
+   "limit": 34,
+   "where": "reread at 32",
+   "changed_at": null
+  },
+  {
+   "prompt": 51,
+   "limit": 33,
+   "where": "reread at 19",
+   "changed_at": null
+  },
+  {
+   "prompt": 20,
+   "limit": 34,
+   "where": "half_body at 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 14,
+   "where": "sent at 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 171,
+   "limit": 32,
+   "where": "outside at 18",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 18,
+   "where": "sent at 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 12,
+   "limit": 24,
+   "where": "unsent at 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 28,
+   "limit": 36,
+   "where": "no_done at 25",
+   "changed_at": null
+  },
+  {
+   "prompt": 176,
+   "limit": 38,
+   "where": "sent at 25",
+   "changed_at": null
+  },
+  {
+   "prompt": 75,
+   "limit": 24,
+   "where": "half_body at 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 29,
+   "where": "outside at 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 22,
+   "limit": 9,
+   "where": "start at 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 228,
+   "limit": 1,
+   "where": "sent at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 40,
+   "limit": 31,
+   "where": "unsent at 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 146,
+   "limit": 14,
+   "where": "sent at 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 92,
+   "limit": 22,
+   "where": "half_header at 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 4,
+   "where": "unsent at 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 140,
+   "limit": 9,
+   "where": "sent at 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 15,
+   "where": "start at 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 270,
+   "limit": 39,
+   "where": "reread at 37",
+   "changed_at": null
+  },
+  {
+   "prompt": 184,
+   "limit": 11,
+   "where": "no_done at 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 38,
+   "where": "unsent at 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 38,
+   "limit": 20,
+   "where": "outside at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 178,
+   "limit": 2,
+   "where": "unsent at 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 4,
+   "where": "outside at 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 7,
+   "limit": 9,
+   "where": "start at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 34,
+   "where": "half_header at 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 8,
+   "where": "half_header at 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 25,
+   "where": "sent at 19",
+   "changed_at": null
+  },
+  {
+   "prompt": 57,
+   "limit": 11,
+   "where": "reread at 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 31,
+   "limit": 13,
+   "where": "half_body at 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 408,
+   "limit": 21,
+   "where": "half_body at 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 292,
+   "limit": 34,
+   "where": "outside at 17",
+   "changed_at": null
+  },
+  {
+   "prompt": 7,
+   "limit": 2,
+   "where": "half_header at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 17,
+   "where": "outside at 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 33,
+   "limit": 3,
+   "where": "half_header at 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 37,
+   "limit": 19,
+   "where": "half_header at 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 30,
+   "limit": 37,
+   "where": "reread at 26",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 8,
+   "where": "half_body at 0",
+   "changed_at": null
+  }
+ ],
+ "seconds": 307.5,
+ "sigkills": 100,
+ "other_exits": 0,
+ "changed": 0,
+ "wrong": 0,
+ "smallest_gap": 0.0006237030029296875,
+ "complete": true
+}
