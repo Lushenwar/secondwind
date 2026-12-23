@@ -82,15 +82,26 @@ class Worker:
         while True:
             self.receive()
             self.start_chats()
-            prompts = []
-            for chat in self.chats:
-                if chat.row is not None and len(chat.pending) > 1:
-                    longest = max(len(other.pending) for other in [*prompts, chat])
-                    if prompts and longest * (len(prompts) + 1) > PASS_TOKENS:
-                        break
-                    prompts.append(chat)
-            self.step(prompts)
+            self.step(self.next_prompts())
             self.step([chat for chat in self.chats if chat.row is not None and len(chat.pending) == 1])
+
+    def next_prompts(self):
+        """The chats of the next prompt pass, in the order they arrived.
+
+        They share a pass if none is more than twice as long as another. The time grows with the
+        padded size, so a long prompt would hold up the short ones, and most of it would be padding.
+        """
+        prompts, lengths = [], []
+        for chat in self.chats:
+            count = len(chat.pending) if chat.row is not None else 0
+            if count < 2:
+                continue
+            lengths.append(count)
+            longest = max(lengths)
+            if prompts and (longest * len(lengths) > PASS_TOKENS or longest > 2 * min(lengths)):
+                break
+            prompts.append(chat)
+        return prompts
 
     def receive(self):
         """Take every message that is waiting. Sleep only if there is nothing else to do."""
