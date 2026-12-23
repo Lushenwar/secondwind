@@ -128,6 +128,6 @@ def open_backup(request, spec, token_ids, cache):
     try:
         restored = backup.restore(token_ids, cache)
         return backup, restored, "" if restored else "backup is empty"
-    except ValueError as error:
+    except (ValueError, torch.OutOfMemoryError) as error:
         backup.publish(0)  # Start the backup again from this worker's own cache.
         return backup, 0, str(error)

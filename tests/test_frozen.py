@@ -2,7 +2,10 @@
 import os
 import random
 import signal
+import subprocess
+import sys
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -171,3 +174,40 @@ def test_random_freezes(model, part, backup):
                     router._bury(worker)
         assert_killed(router, 25)
         assert all(death.stuck for death in router.deaths)
+
+
+ORPHAN = """
+import os, signal, sys
+sys.path[:0] = ["tests"]
+from faulty_worker import fault, faulty_serve
+from secondwind.router import Router
+from tiny import make_varied_model
+
+if __name__ == "__main__":
+    router = Router(make_varied_model, target=faulty_serve)
+    router.wait_ready()
+    for token in router.stream([3, 1, 4], 30, request_id=fault((1, "hang", 3))):
+        if len(router.deaths) == 0 and router.active_pid:
+            print(router.active_pid, flush=True)
+"""
+
+
+def test_hanging_worker_does_not_outlive_the_router(tmp_path):
+    script = tmp_path / "orphan.py"
+    script.write_text(ORPHAN)
+    root = Path(__file__).resolve().parents[1]
+    program = subprocess.Popen([sys.executable, str(script)], cwd=root, stdout=subprocess.PIPE, text=True,
+                               env={**os.environ, "PYTHONPATH": str(root)})
+    worker = [int(program.stdout.readline()) for _ in range(3)][-1]  # Token 3 is the one it hangs on.
+    time.sleep(0.5)
+    program.kill()
+    program.wait()
+    deadline = time.monotonic() + 10
+    while Path(f"/proc/{worker}").exists() and time.monotonic() < deadline:
+        time.sleep(0.1)
+    assert not Path(f"/proc/{worker}").exists()
+
+
+def test_freeze_limit_too_short_to_measure_is_rejected():
+    with pytest.raises(ValueError, match="frozen_after"):
+        Router(make_varied_model, frozen_after=0.2)

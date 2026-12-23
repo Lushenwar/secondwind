@@ -20,6 +20,8 @@ Points that need a backup, at the save that follows the computation of token `in
   mid_copy    half of the first new record copied, nothing published
   unpublished everything copied, length not published
   behind      no kill: stop saving from here on
+  no_memory_save     no kill: the GPU has no room to gather the new records
+  no_memory_restore  no kill: the GPU has no room to load the backup, whatever the index
   ahead       keep saving but stop sending from here on, then die three tokens later
 
 If SECONDWIND_TEST_LOG names a file, every attempt appends [attempt, positions in its first
@@ -33,6 +35,9 @@ import struct
 import time
 from multiprocessing.reduction import ForkingPickler
 
+import torch
+
+from secondwind.kv_cache import KVCache
 from secondwind.kv_copy import KVBackup
 from secondwind.protocol import Done, Token
 from secondwind.worker import serve
@@ -73,6 +78,8 @@ class Faults:
             self.saving = False
 
         def write(backup, token_ids, cache, start, end):
+            if self.plan.get("no_memory_save") == self.index:
+                raise torch.OutOfMemoryError("test")
             if self.plan.get("mid_copy") == self.index:
                 half = backup.records[start].numel() // 2
                 backup.records[start].view(-1)[:half] = cache.records(start, start + 1).view(-1)[:half].cpu()
@@ -84,6 +91,14 @@ class Faults:
                 die()
             original_publish(backup, count)
 
+        original_load = KVCache.load_prefix
+
+        def load_prefix(cache, records):
+            if "no_memory_restore" in self.plan:
+                raise torch.OutOfMemoryError("test")
+            original_load(cache, records)
+
+        KVCache.load_prefix = load_prefix
         self.index, self.saving = None, False
         KVBackup.save, KVBackup.write, KVBackup.publish = save, write, publish
 

@@ -60,7 +60,12 @@ def answer(model, spec, request, events):
         # The first output is the next new token, so nothing is sent twice.
         for token, _ in generate(model, token_ids, remaining, request.stop_id, cache):
             if backup is not None:
-                backup.save(token_ids, cache)
+                try:
+                    backup.save(token_ids, cache)
+                except torch.OutOfMemoryError:
+                    # The reply matters more. What was published before stays valid for a restore.
+                    backup.close()
+                    backup = None
             # Sent only after the backup, so every token the user has seen can be restored.
             events.send(Token(*name, index, token))
             token_ids.append(token)

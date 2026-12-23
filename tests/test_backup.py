@@ -404,3 +404,14 @@ def test_pinned_pages_are_released_and_a_refusal_is_harmless(filled, model, monk
     assert backup.restore(ids + [0], model.create_cache(CAPACITY)) == len(ids)
     backup.close()
     assert calls == [("pin", pointer), ("unpin", pointer)][:2 - status]
+
+
+@pytest.mark.parametrize("point", ["no_memory_save", "no_memory_restore"])
+def test_running_out_of_gpu_memory_for_a_backup_does_not_stop_the_reply(expected, point):
+    """The first worker dies at token 12. The backup is short of memory in one of the two workers."""
+    attempt = 1 if point == "no_memory_save" else 2
+    with Router(make_varied_model, target=faulty_serve) as router:
+        name = fault((1, "sent", 12), (attempt, point, 5))
+        assert list(router.stream(PROMPT, LIMIT, request_id=name)) == expected
+        assert_killed(router, 1)
+        assert router.deaths[0].restored == (len(PROMPT) + 4 if attempt == 1 else 0)  # Up to the last save that worked.

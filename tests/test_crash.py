@@ -2,6 +2,7 @@
 
 Every test here runs twice: without a KV backup (reread) and with one (backup).
 """
+import multiprocessing
 import os
 import random
 import signal
@@ -202,3 +203,14 @@ def test_backup_can_be_switched_off_for_one_reply(expected):
             death = router.deaths[0]
             assert (death.restored > 0) == use_backup
             assert death.last_token_at <= death.detected_at <= death.started_at <= death.resumed_at
+
+
+def test_closed_router_starts_no_new_workers(expected):
+    router = Router(make_varied_model, target=faulty_serve)
+    stream = router.stream(PROMPT, LIMIT)
+    assert next(stream) == expected[0]
+    router.close()
+    for reply in (stream, router.stream(PROMPT, LIMIT)):
+        with pytest.raises(ReplyFailed, match="closed"):
+            list(reply)
+    assert router.workers == [] and multiprocessing.active_children() == []

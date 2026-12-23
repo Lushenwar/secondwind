@@ -8,6 +8,7 @@ A worker shows two signs of life, as times on the clock that all processes share
 They are plain numbers in memory, not messages: a stopped worker cannot leave half a
 message or a held lock behind, and the router reads them without waiting.
 """
+import os
 import threading
 import time
 from multiprocessing.sharedctypes import RawArray
@@ -24,10 +25,14 @@ def new_heartbeat():
 
 
 def start_beating(heartbeat):
+    """Beat for as long as the router lives. Without it, end the worker, even if its main thread hangs."""
+    router = os.getppid()
+
     def beat():
-        while True:
+        while os.getppid() == router:
             heartbeat[0] = time.monotonic()
             time.sleep(BEAT)
+        os._exit(1)
     threading.Thread(target=beat, daemon=True).start()
 
 

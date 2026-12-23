@@ -100,6 +100,9 @@ class Router:
         self._loads = list(load) if isinstance(load, (list, tuple)) else [load] * WORKERS
         if len(self._loads) != WORKERS:
             raise ValueError(f"Need one load function or {WORKERS}")
+        if frozen_after < 1:
+            raise ValueError("frozen_after must be at least 1 second, or a busy machine looks like a frozen worker")
+        self._closed = False
         self._target, self._notify = target, notify
         self.use_backup = backup
         self._frozen_after = frozen_after
@@ -123,6 +126,8 @@ class Router:
         self.close()
 
     def close(self):
+        """Stop everything. A reply that is still being read ends with ReplyFailed."""
+        self._closed = True
         for worker in self.workers:
             worker.process.kill()
             worker.reap()
@@ -274,6 +279,8 @@ class Router:
 
     def _next_event(self):
         """Return (worker, message), or (worker, None) once the worker is dead."""
+        if self._closed:
+            raise ReplyFailed("The router was closed")
         while True:
             ready = wait([worker.events for worker in self.workers], timeout=CHECK_EVERY)
             self._kill_stuck_workers()
@@ -329,5 +336,7 @@ class Router:
 
     def _refill(self):
         """Start a worker in every empty slot. A slot keeps its load function, and so its GPU."""
+        if self._closed:
+            raise ReplyFailed("The router was closed")
         for slot in sorted(set(range(WORKERS)) - {worker.slot for worker in self.workers}):
             self.workers.append(WorkerHandle(self._target, self._loads[slot], slot))
