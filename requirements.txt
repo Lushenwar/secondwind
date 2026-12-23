@@ -1,4 +1,4 @@
-# Direct needs: torch, safetensors, pytest; transformers only makes the Hugging Face fixture.
+# Direct needs: torch, safetensors, tokenizers, pytest; transformers only makes the Hugging Face fixture.
 # The rest are their dependencies, pinned to the versions the tests ran with (Python 3.14, Linux arm64).
 # With uv, add: --index-strategy unsafe-best-match
 --extra-index-url https://download.pytorch.org/whl/cpu
