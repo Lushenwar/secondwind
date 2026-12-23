@@ -90,7 +90,8 @@ def test_real_model_survives_kill_and_matches_hugging_face(real_router, case, ki
 
 @pytest.mark.parametrize("kills", [
     [(1, "unsent", 0)], [(1, "sent", 20)], [(1, "mid_copy", 20)], [(1, "sent", 20), (2, "reread", 0)],
-], ids=["before_first_token", "mid_reply", "mid_copy", "during_recovery"])
+    [(1, "freeze", 20)],
+], ids=["before_first_token", "mid_reply", "mid_copy", "during_recovery", "frozen"])
 def test_real_model_survives_a_kill_at(real_router, kills):
     if real_router.backup_pid is None and kills[0][1] == "mid_copy":
         kills = [(1, "unsent", 20)]  # Without a backup nothing is copied: die at the same moment.
