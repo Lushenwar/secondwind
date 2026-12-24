@@ -2,6 +2,7 @@
 from typing import NamedTuple
 
 MAX_CHATS = 16  # chats one worker serves at the same time
+KV_POSITIONS = MAX_CHATS * 16384  # chats x longest chat: what one worker's KV cache may grow to
 
 
 class Request(NamedTuple):
@@ -78,6 +79,11 @@ class Reply:
         self.attempt += 1
         return Request(self.request_id, self.attempt, self.prompt_ids, list(self.tokens),
                        self.max_new_tokens, self.stop_id, backup)
+
+    @property
+    def capacity(self):
+        """KV positions the whole chat needs. The last token is never processed."""
+        return len(self.prompt_ids) + self.max_new_tokens - 1
 
     def is_current(self, message):
         return message.request_id == self.request_id and message.attempt == self.attempt
