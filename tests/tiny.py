@@ -26,3 +26,8 @@ def make_varied_model():
         if "_proj" in name:
             parameter.data.mul_(4)
     return model
+
+
+def make_exact_model():
+    """The same in float64. Its rounding is far too small to decide between two tokens, so replies must be equal."""
+    return make_varied_model().double()

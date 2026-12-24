@@ -19,7 +19,7 @@ A language model server that survives `kill -9`. One worker process writes up to
 - It is not a fast server. One chat gets only about 34 tokens per second on the L4.
 <!-- end of headline -->
 
-It runs Qwen2.5 with a model and KV cache written from scratch in PyTorch. The tests kill real processes with SIGKILL and compare every reply, token by token, with one that was never interrupted. In fp32 they must be identical. In bf16, writing chats together already changes some replies, and the results below count that separately.
+It runs Qwen2.5 with a model and KV cache written from scratch in PyTorch. The tests kill real processes with SIGKILL and compare every reply, token by token, with one that was never interrupted. In fp32 they must be identical, with one exception: rounding may decide between two tokens that are tied. The tests then check that it really was a tie (less than 0.001 between the two best logits, where a gap of 2 is typical) and that the rest is exactly what the model writes after that token. A random crash test in fp64, where such ties do not occur, allows no exception. In bf16, writing chats together already changes some replies, and the results below count that separately.
 
 ## How it works
 
@@ -248,6 +248,7 @@ The price is CPU memory for as long as a chat lasts, a slightly later first toke
 - **A standby worker costs a full copy of the model** in GPU memory, or a second GPU.
 - **A frozen worker takes longer to notice than a dead one**: 3 seconds without a heartbeat, or 60 seconds if only its main thread hangs.
 - **Rereading can change a reply.** This happens in bf16 when two tokens are almost tied (see Random kills), and also applies whenever a damaged or missing backup forces a reread. With many chats in bf16, a restored chat can change as well, because the chats it is computed with may differ after the crash.
+- **fp32 makes such changes rare, not impossible.** None of the fp32 replies measured on the L4 changed, but that is a measurement, not a guarantee. On some x86 CPUs, one reply of the tiny test model gets another token when the server writes it than when it is generated alone, with or without a crash: the two best logits, about 21.8, are less than 0.00001 apart there.
 - **A worker stopped with SIGSTOP stays behind if the router is killed too.** Any other worker ends itself.
 - **A frozen backup process** can hold up all chats for up to 5 seconds when a new chat starts. Then it is replaced.
 - **A worker that even SIGKILL cannot end**, because it hangs in a driver before its lock is released, would keep its chats waiting.

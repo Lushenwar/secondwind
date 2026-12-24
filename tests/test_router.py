@@ -8,11 +8,11 @@ from types import SimpleNamespace
 import pytest
 
 from faulty_worker import fault, faulty_serve
-from resume_check import run
+from resume_check import assert_same_reply, run
 from secondwind import heartbeat
 from secondwind.protocol import KV_POSITIONS, MAX_CHATS, Started, Token
 from secondwind.router import MAX_ATTEMPTS, FairQueue, ReplyFailed, Router, fits, recovery_order
-from tiny import make_varied_model
+from tiny import make_exact_model, make_varied_model
 
 
 # --- Pure logic -----------------------------------------------------------------------------
@@ -124,7 +124,7 @@ def read(router, chats):
 def assert_exact(model, chats):
     for chat in chats:
         assert chat.error is None
-        assert chat.tokens == run(model, chat.prompt_ids, chat.max_new_tokens)[0]
+        assert_same_reply(model, chat.prompt_ids, chat.tokens, chat.max_new_tokens, chat.request_id)
 
 
 def assert_clean(router, deaths):
@@ -436,9 +436,8 @@ def test_backup_process_dies_with_many_chats(router, model):
     assert_clean(router, 2)
 
 
-@pytest.mark.parametrize("seed", range(3))
-def test_random_events_in_any_order(router, model, seed):
-    """Kills, freezes, closed and new chats at random moments. Nothing may hang, everything must be exact."""
+def random_events(router, seed):
+    """Kills, freezes, closed and new chats at random moments. Returns the chats that were read to the end."""
     rng = random.Random(seed)
     chats, closed = [], []
     for _ in range(40):
@@ -462,9 +461,29 @@ def test_random_events_in_any_order(router, model, seed):
         while time.monotonic() < until and router._chats:
             router._step()
     read(router, chats)
-    assert_exact(model, chats)
+    return chats
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_random_events_in_any_order(router, model, seed):
+    """Nothing may hang, everything must be exact."""
+    assert_exact(model, random_events(router, seed))
     router.wait_ready()
     assert not router._chats and router.backup_name is None
+
+
+@pytest.mark.parametrize("backup", [False, True], ids=["reread", "backup"])
+def test_random_events_change_nothing_at_all_in_float64(backup):
+    """No rounding to allow for here: any other token is a fault."""
+    model = make_exact_model()
+    with Router(make_exact_model, target=faulty_serve, backup=backup, frozen_after=1.5) as router:
+        for seed in range(3):
+            router.wait_ready()
+            for chat in random_events(router, seed):
+                assert chat.error is None
+                assert chat.tokens == run(model, chat.prompt_ids, chat.max_new_tokens)[0]
+        recoveries = [recovery for death in router.deaths for recovery in death.recoveries if recovery.logged]
+        assert recoveries and any(recovery.restored for recovery in recoveries) == backup
 
 
 def broken_load():

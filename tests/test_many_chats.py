@@ -16,7 +16,7 @@ import pytest
 
 from faulty_worker import fault, faulty_serve
 from random_kills import Plan, random_kills_many, write_all
-from resume_check import run, top2_gap
+from resume_check import assert_same_reply
 from secondwind.protocol import MAX_CHATS
 from secondwind.router import MAX_ATTEMPTS, Router
 from tiny import make_varied_model
@@ -30,25 +30,6 @@ def model():
     return make_varied_model()
 
 
-@lru_cache(None)
-def reference(prompt, limit):
-    return run(model(), list(prompt), limit)
-
-
-def expected(prompt, limit):
-    return reference(tuple(prompt), limit)[0]
-
-
-def assert_same(prompt, limit, tokens, where=""):
-    """No tolerance. If batching flips a near-tie, the message says how near it was."""
-    wanted, logits = reference(tuple(prompt), limit)
-    if tokens != wanted:
-        at = next((n for n, pair in enumerate(zip(tokens, wanted)) if pair[0] != pair[1]), None)
-        gap = "" if at is None else f", top-2 gap there {top2_gap(logits[at]):.6g}"
-        raise AssertionError(f"{where}: {len(tokens)} tokens instead of {len(wanted)}, first difference at {at}{gap}, "
-                             f"prompt {prompt}")
-
-
 def make_plans(count, *kills, carrier=None, limit=30):
     """Chats of different prompts and lengths. The carrier, by default the middle one, has the kills."""
     carrier = count // 2 if carrier is None else carrier
@@ -59,7 +40,7 @@ def make_plans(count, *kills, carrier=None, limit=30):
 def check(plans, seen):
     assert set(seen) == {plan.name for plan in plans}
     for number, plan in enumerate(plans):
-        assert_same(plan.prompt, plan.limit, seen[plan.name], f"chat {number} of {len(plans)}")
+        assert_same_reply(model(), plan.prompt, seen[plan.name], plan.limit, f"chat {number} of {len(plans)}")
 
 
 @pytest.fixture(scope="module", params=[False, True], ids=["reread", "backup"])
@@ -288,7 +269,7 @@ def test_random_kills_with_many_chats(part, backup):
     with Router(make_varied_model, target=faulty_serve, backup=backup) as router:
         for replies in random_kills_many(router, rng, 25, make_prompt, 60, backup):
             for reply in replies:
-                assert_same(reply.prompt, reply.limit, reply.tokens, reply.where)
+                assert_same_reply(model(), reply.prompt, reply.tokens, reply.limit, reply.where)
         assert_clean(router, 25)
 
 
