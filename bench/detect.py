@@ -206,6 +206,7 @@ def watch(process, probes, events, file_thread, timeout=20):
         if "exited" in seen:
             process.join()
             seen["reaped"] = time.monotonic()
+            seen.setdefault("unmapped", seen["exited"])
             if "pipe" in seen:
                 break
     os.close(pidfd)
@@ -327,7 +328,7 @@ def receive(worker):
 
 def takeover(first, second, spec, owner, prompt, mode, by, name):
     """Kill `first` after KILL_AFTER tokens, give the chat to `second`, and time every step."""
-    limit, backup = KILL_AFTER + 8, None
+    limit, backup = KILL_AFTER + 24, None  # Enough that the chat is not over before the kill arrives.
     if mode == "backup":
         backup = owner.call(Open(name, spec, len(prompt) + limit - 1)).name
         if backup is None:
