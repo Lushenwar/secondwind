@@ -329,9 +329,9 @@ FULL = """
 import os, sys
 sys.path[:0] = [{root!r}, {tests!r}]
 from secondwind.backup import BackupProcess, Free, Open
-from secondwind.kv_copy import KVBackup
-from test_backup_many import SPEC
 if __name__ == "__main__":
+    from secondwind.kv_copy import KVBackup  # Not above, as in SCRIPT.
+    from test_backup_many import SPEC
     capacity = 2_500_000 // SPEC["record_bytes"]
     spec = {{**SPEC, "max_positions": capacity}}
     owner = BackupProcess(1 << 30)
@@ -408,8 +408,8 @@ import os, signal, sys, time
 from multiprocessing import resource_tracker
 sys.path[:0] = [{root!r}, {tests!r}]
 from secondwind.backup import BackupProcess, Open
-from test_backup_many import SPEC
 if __name__ == "__main__":
+    from test_backup_many import SPEC  # Not above: the owner would import torch too, and on a busy machine start too late.
     owner = BackupProcess()
     print(*[owner.call(Open(str(n), SPEC, 40)).name for n in range(16)], flush=True)
     kill = lambda pid, number=signal.SIGKILL: os.kill(pid, number)
@@ -432,7 +432,7 @@ if __name__ == "__main__":
 def test_everything_is_freed_however_the_router_goes_away(tmp_path, ending):
     result = run_script(tmp_path, SCRIPT, ending)
     names = result.stdout.split()
-    assert len(names) == CHATS
+    assert len(names) == CHATS, result.stderr
     deadline = time.monotonic() + 10
     while any(map(exists, names)) and time.monotonic() < deadline:
         time.sleep(0.05)
