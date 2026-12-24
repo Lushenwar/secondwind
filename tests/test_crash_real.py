@@ -10,6 +10,8 @@ from tokenizers import Tokenizer
 from conftest import HF, real_load
 from faulty_worker import fault, faulty_serve
 from resume_check import NEW_TOKENS
+from secondwind import worker
+from secondwind.engine import Engine
 from secondwind.router import Router
 from secondwind.weights import model_dir
 from test_crash import assert_killed
@@ -36,24 +38,39 @@ class ScriptedModel(torch.nn.Module):
         self.max_positions = 32768
         self.model.layers = torch.nn.ModuleList([torch.nn.Identity(), torch.nn.Identity()])
 
-    def create_cache(self, capacity):
-        return SimpleNamespace(length=0)
-
     def cache_spec(self):
         return None  # No real KV cache, so nothing to back up.
 
-    def forward(self, ids, cache, last_logits_only):
-        cache.length += ids.shape[1]
-        logits = torch.zeros(1, 1, 151936)
-        logits[0, 0, self.script[cache.length - self.prompt_length]] = 1
+
+class ScriptedEngine(Engine):
+    """Reads the script instead of running layers, which the scripted model does not have."""
+
+    def __init__(self, model):
+        self.model = model
+
+    def open(self, capacity):
+        return SimpleNamespace(length=0)
+
+    def close(self, row):
+        pass
+
+    def compute(self, batch):
+        logits = torch.zeros(len(batch), 151936)
+        for place, (row, ids) in enumerate(batch):
+            logits[place, self.model.script[row.length + len(ids) - self.model.prompt_length]] = 1
         return logits
+
+
+def scripted_serve(*args):
+    worker.Engine = ScriptedEngine
+    faulty_serve(*args)
 
 
 @pytest.mark.parametrize("byte", [1, 2, 3])
 def test_character_split_by_a_crash_prints_whole(byte):
     count = len(TEXT.encode())
     last_before_crash = TEXT.encode().index("😀".encode()) + byte - 1
-    with Router(ScriptedModel, tokenizer=read_tokenizer(), target=faulty_serve) as router:
+    with Router(ScriptedModel, tokenizer=read_tokenizer(), target=scripted_serve) as router:
         pieces = list(router.stream_text("Hi", count, request_id=fault((1, "sent", last_before_crash))))
         assert "".join(pieces) == TEXT
         assert "😀" in pieces  # Printed once, in one piece.
