@@ -1,4 +1,5 @@
-# Direct needs: torch, safetensors, tokenizers, pytest; transformers only makes the Hugging Face fixture.
+# Direct needs: torch, safetensors, tokenizers, pytest; transformers only makes the Hugging Face
+# fixture, openai only tests the HTTP API.
 # The rest are their dependencies, pinned to the versions the tests ran with (Python 3.14, Linux arm64).
 # With uv, add: --index-strategy unsafe-best-match
 --extra-index-url https://download.pytorch.org/whl/cpu
@@ -16,6 +17,7 @@ huggingface-hub==2.8.0
 idna==3.22
 iniconfig==2.3.1
 jinja2==3.1.6
+jiter==0.21.0
 kernels==0.19.3
 markdown-it-py==4.4.0
 markupsafe==3.0.4
@@ -23,10 +25,11 @@ mdurl==0.1.2
 mpmath==1.3.0
 networkx==3.7
 numpy==2.5.5
+openai==3.76.1
 packaging==26.4
 pluggy==1.7.0
-pydantic==2.14.4
 pydantic-core==2.50.5
+pydantic==2.14.4
 pygments==2.21.1
 pytest==9.2.0
 pyyaml==6.0.5
@@ -35,6 +38,7 @@ rich==15.0.0
 safetensors==0.8.0
 setuptools==84.2.1
 shellingham==1.5.4
+sniffio==1.3.1
 sympy==1.14.0
 tokenizers==0.23.3
 tomlkit==0.15.3

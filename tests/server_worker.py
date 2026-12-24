@@ -36,6 +36,15 @@ def plan(prompt_ids, *points):
     _file(prompt_ids, "plan").write_text(json.dumps(points))
 
 
+def _version(prompt_ids):
+    """Tells a plan from a later one for the same prompt. None if there is none any more."""
+    try:
+        state = _file(prompt_ids, "plan").stat()
+    except FileNotFoundError:
+        return None
+    return state.st_ino, state.st_mtime_ns
+
+
 def at_gate(prompt_ids, index):
     return _file(prompt_ids, f"at{index}").exists()
 
@@ -59,7 +68,7 @@ def forget_plans():
 class PlannedFaults(faulty_worker.Faults):
     def __init__(self, *pipes):
         super().__init__(*pipes)
-        self.gates = {}
+        self.gates, self.versions = {}, {}
 
     def recv(self):
         request = self.commands.recv()
@@ -68,7 +77,7 @@ class PlannedFaults(faulty_worker.Faults):
         name = request.request_id
         with open(Path(os.environ["SECONDWIND_PLANS"], "arrivals"), "a", encoding="utf-8") as log:
             log.write(json.dumps([request.prompt_ids, request.attempt]) + "\n")
-        file = _file(request.prompt_ids, "plan")
+        file, self.versions[name] = _file(request.prompt_ids, "plan"), _version(request.prompt_ids)
         points = json.loads(file.read_text()) if file.exists() else []
         points = [(point, index) for attempt, point, index in points if attempt in (0, request.attempt)]
         self.requests[name] = request
@@ -82,7 +91,9 @@ class PlannedFaults(faulty_worker.Faults):
         if isinstance(message, Token) and message.index in self.gates[message.request_id]:
             prompt = self.requests[message.request_id].prompt_ids
             _file(prompt, f"at{message.index}").touch()
-            while _file(prompt, "plan").exists() and not _file(prompt, f"go{message.index}").exists():
+            # A new plan opens the gates of the old one: the worker may still stand there when the test goes on.
+            while (_version(prompt) == self.versions[message.request_id] is not None
+                   and not _file(prompt, f"go{message.index}").exists()):
                 time.sleep(0.002)
         super().send(message)
 

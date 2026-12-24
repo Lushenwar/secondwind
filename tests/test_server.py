@@ -195,7 +195,8 @@ class Call(threading.Thread):
             else:
                 self.body = response.read()
         except (OSError, http.client.HTTPException, ValueError, AttributeError) as error:
-            self.broken = error  # Expected only if we left, or if the server had to give up.
+            # Expected only if we left, or if the server had to give up. Its traceback would keep the socket open.
+            self.broken = error.with_traceback(None)
         finally:
             self.connection.close()
             self.ended = True
