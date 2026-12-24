@@ -87,13 +87,13 @@ class Screen:
 class Board:
     """One line per chat, drawn again in place: who writes it, how far it is, and its latest words."""
 
-    def __init__(self, chats, tokenizer, colors):
+    def __init__(self, chats, prompts, tokenizer, colors):
         self.width = min(shutil.get_terminal_size().columns, 110) - 2
         self.colors, self.lines_drawn, self.drawn_at = colors, 0, 0.0
         self.live = sys.stdout.isatty()
         self.chats = chats
         self.decoders = {chat: IncrementalDecoder(tokenizer) for chat in chats}
-        self.texts = dict.fromkeys(chats, "")
+        self.texts = dict(zip(chats, prompts))
         self.writers = dict.fromkeys(chats)
 
     def add(self, chat, token, writer):
@@ -155,7 +155,7 @@ def many_chats(args, tokenizer):
         if args.kill_after is None:
             print(f"\n  Kill it from another terminal:  {BOLD}kill -9 {active}{RESET}")
         print()
-        board = Board(chats, tokenizer, colors)
+        board = Board(chats, prompts, tokenizer, colors)
         shown, count, killed = 0, 0, False
         for chat, token in router.interleave(chats):
             board.add(chat, token, router.active_pid)
