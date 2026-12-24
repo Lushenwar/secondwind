@@ -99,6 +99,10 @@ def assert_clean(router, deaths):
     assert [death.exitcode for death in router.deaths] == [-signal.SIGKILL] * deaths
     assert len({worker.pid for worker in router.workers}) == 2
     if router.backup_pid is not None:
+        # The owner answers first and removes a segment right after that.
+        deadline = time.monotonic() + 5
+        while segments(router.backup_pid) and time.monotonic() < deadline:
+            time.sleep(0.01)
         assert segments(router.backup_pid) == set()
 
 
