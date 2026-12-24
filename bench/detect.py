@@ -14,6 +14,8 @@ sleeping, everything that a dying process gives away. All times are ms after the
   pipe         end-of-file on the event pipe, which is what the router waits for
   exited       the pidfd is readable: the process can be reaped
   reaped       waitpid returned
+  blind        no sign of death: the longest time that this process itself did not run while watching.
+               A sign that appears after such a gap may have been there earlier
 Part 2, late copies (cuda). A victim dies while its GPU copies to pinned shared memory. When does the
 memory stop changing?
 Part 3, takeover. Real workers write a chat; the writer is killed and the next one gets the request
@@ -194,7 +196,10 @@ def watch(process, probes, events, file_thread, timeout=20):
     sent = time.monotonic()
     os.kill(process.pid, signal.SIGKILL)
     seen["kill_returned"] = time.monotonic()
+    looked, blind = seen["kill_returned"], seen["kill_returned"] - sent
     while time.monotonic() - sent < timeout:
+        now = time.monotonic()
+        blind, looked = max(blind, now - looked), now
         if "lock" not in seen and word[0] & OWNER_DIED:
             seen["lock"] = time.monotonic()
         if "unmapped" not in seen and probes.attached() == 0:
@@ -211,6 +216,7 @@ def watch(process, probes, events, file_thread, timeout=20):
                 break
     os.close(pidfd)
     row = {name: 1000 * (at - sent) for name, at in seen.items()}
+    row["blind"] = 1000 * blind
     if probes.stamps[0]:
         row["ran_until"] = 1000 * (probes.stamps[0] - sent)
     return row
@@ -418,7 +424,7 @@ def summarize(result):
         values = [row[key] for row in rows if key in row]
         return f"{statistics.median(values):9.2f}" if values else "        -"
 
-    keys = ["token_to_router", "ran_until", "lock", "thread_file", "unmapped", "high_pipe", "pipe", "exited", "reaped"]
+    keys = ["token_to_router", "ran_until", "lock", "thread_file", "unmapped", "high_pipe", "pipe", "exited", "reaped", "blind"]
     lines = ["median ms after the kill (token_to_router: before it)", " " * 26 + "".join(f"{key[:9]:>10}" for key in keys)]
     for case in dict.fromkeys(row["case"] for row in result["stages"]):
         rows = [row for row in result["stages"] if row["case"] == case]
