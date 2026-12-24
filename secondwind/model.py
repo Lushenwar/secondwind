@@ -26,13 +26,17 @@ class RMSNorm(nn.Module):
         return self.weight * normalized.to(x.dtype)
 
 
-def rope_angles(dim, theta, offset, length, *, device=None, dtype=torch.float32):
-    """Return cos and sin [length, dim] for absolute positions offset .. offset + length - 1."""
-    inv_freq = 1.0 / (theta ** (torch.arange(0, dim, 2, device=device, dtype=torch.float32) / dim))
-    positions = torch.arange(offset, offset + length, device=device, dtype=torch.float32)
-    angles = torch.outer(positions, inv_freq)
+def rope_at(dim, theta, positions, *, dtype=torch.float32):
+    """Return cos and sin [*positions.shape, dim] for absolute positions."""
+    inv_freq = 1.0 / (theta ** (torch.arange(0, dim, 2, device=positions.device, dtype=torch.float32) / dim))
+    angles = positions[..., None].float() * inv_freq
     angles = torch.cat((angles, angles), dim=-1)
     return angles.cos().to(dtype), angles.sin().to(dtype)
+
+
+def rope_angles(dim, theta, offset, length, *, device=None, dtype=torch.float32):
+    """Return cos and sin [length, dim] for absolute positions offset .. offset + length - 1."""
+    return rope_at(dim, theta, torch.arange(offset, offset + length, device=device), dtype=dtype)
 
 
 def apply_rope(q, k, cos, sin):
@@ -59,6 +63,11 @@ def causal_attention(offset, length, *, device=None):
     return {"attn_mask": columns[None, :] <= rows[:, None]}
 
 
+def repeat_kv(x, copies):
+    """GQA: each KV head serves a consecutive group of query heads."""
+    return x.repeat_interleave(copies, dim=1)
+
+
 class Attention(nn.Module):
     def __init__(self, config):
         super().__init__()
@@ -76,13 +85,13 @@ class Attention(nn.Module):
         k = self.k_proj(x).view(batch, length, self.num_kv_heads, self.head_dim).transpose(1, 2)
         v = self.v_proj(x).view(batch, length, self.num_kv_heads, self.head_dim).transpose(1, 2)
         q, k = apply_rope(q, k, *rotary)
-        if cache is not None:
-            k, v = cache.append_layer(layer_index, k, v)
-        # GQA: each KV head serves a consecutive group of query heads.
-        copies = self.num_heads // self.num_kv_heads
-        k = k.repeat_interleave(copies, dim=1)
-        v = v.repeat_interleave(copies, dim=1)
-        attended = F.scaled_dot_product_attention(q, k, v, **causal)
+        if causal is None:  # A pass of the batching engine knows itself what each token may see.
+            attended = cache.attend(layer_index, q, k, v)
+        else:
+            if cache is not None:
+                k, v = cache.append_layer(layer_index, k, v)
+            copies = self.num_heads // self.num_kv_heads
+            attended = F.scaled_dot_product_attention(q, repeat_kv(k, copies), repeat_kv(v, copies), **causal)
         return self.o_proj(attended.transpose(1, 2).reshape(batch, length, -1))
 
 

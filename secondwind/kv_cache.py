@@ -54,11 +54,16 @@ class KVCache:
         """Fill an empty cache with records and make them the valid prefix."""
         if self.length or self._pending_length is not None:
             raise RuntimeError("Can only load into an empty cache")
-        count = len(records)
-        pair = records.to(self.device).permute(1, 2, 3, 0, 4)
+        if len(records) > self.capacity:
+            raise ValueError("Cache capacity exceeded")
+        self._store(records.to(self.device).permute(1, 2, 3, 0, 4))
+        self.length = len(records)
+
+    def _store(self, pair):
+        """Write [key/value, layers, KV heads, positions, head dim] from position 0 on."""
+        count = pair.shape[3]
         self.keys[:, :, :count].copy_(pair[0])
         self.values[:, :, :count].copy_(pair[1])
-        self.length = count
 
     def append_layer(self, layer_index, key, value):
         """Write [1, KV heads, new tokens, head dim] and return the valid prefix."""

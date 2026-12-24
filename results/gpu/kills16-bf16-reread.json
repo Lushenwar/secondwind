@@ -1,0 +1,5820 @@
+{
+ "step": "gpu_kills",
+ "gpu_request": "L4",
+ "arguments": "--dtype bfloat16 --near-tie 0.5 --mode reread --kills 100 --chats 16",
+ "exit_code": 0,
+ "container_s": 794.1654659989999,
+ "model": "Qwen2.5-0.5B",
+ "dtype": "bfloat16",
+ "device": "NVIDIA L4",
+ "gpus": 1,
+ "python": "3.14.10",
+ "container": "ta-01MAKEZ3E95AABNZWN1NQAPB7R",
+ "torch": "2.16.0+cu132",
+ "cuda": "13.2",
+ "driver": "620.70.10",
+ "commit": "15c4f9df95a2",
+ "mode": "reread",
+ "seed": 0,
+ "near_tie": 0.5,
+ "replies": [
+  {
+   "prompt": 266,
+   "limit": 33,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 180,
+   "limit": 31,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 1",
+   "changed_at": 2,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 98,
+   "limit": 33,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 24,
+   "limit": 7,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 15,
+   "limit": 39,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 23,
+   "limit": 5,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 127,
+   "limit": 7,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 136,
+   "limit": 14,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 7",
+   "changed_at": 4,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 141,
+   "limit": 17,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 8",
+   "changed_at": 2,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 1,
+   "limit": 6,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 506,
+   "limit": 22,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 22,
+   "limit": 13,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 27,
+   "limit": 35,
+   "where": "outside at 261, chat 1 of 13, 6 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 106,
+   "limit": 8,
+   "where": "half_body at 3, chat 1 of 4, 2 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 39,
+   "limit": 14,
+   "where": "half_body at 3, chat 1 of 4, 2 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 94,
+   "limit": 39,
+   "where": "half_body at 3, chat 1 of 4, 2 at the start, this is chat 2",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 270,
+   "limit": 16,
+   "where": "half_body at 3, chat 1 of 4, 2 at the start, this is chat 3",
+   "changed_at": 2,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 5,
+   "limit": 10,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 26,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 114,
+   "limit": 14,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 29,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 85,
+   "limit": 21,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 13,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 41,
+   "limit": 8,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 19,
+   "limit": 22,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 104,
+   "limit": 10,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 40,
+   "limit": 35,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 13,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 10",
+   "changed_at": 5,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 2,
+   "limit": 24,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 13,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 12",
+   "changed_at": 5,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 35,
+   "limit": 14,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 28,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 14",
+   "changed_at": 5,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 3,
+   "limit": 15,
+   "where": "reread at 22, chat 9 of 16, 14 at the start, this is chat 15",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 17,
+   "where": "unsent at 1, chat 0 of 2, 1 at the start, this is chat 0",
+   "changed_at": 4,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 16,
+   "limit": 37,
+   "where": "unsent at 1, chat 0 of 2, 1 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 31,
+   "where": "start at 2, chat 2 of 4, 2 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 12,
+   "limit": 20,
+   "where": "start at 2, chat 2 of 4, 2 at the start, this is chat 1",
+   "changed_at": 8,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 148,
+   "limit": 10,
+   "where": "start at 2, chat 2 of 4, 2 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 22,
+   "where": "start at 2, chat 2 of 4, 2 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 23,
+   "limit": 27,
+   "where": "start at 16, chat 10 of 12, 10 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 22,
+   "where": "start at 16, chat 10 of 12, 10 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 27,
+   "limit": 29,
+   "where": "start at 16, chat 10 of 12, 10 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 13,
+   "limit": 3,
+   "where": "start at 16, chat 10 of 12, 10 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 13,
+   "limit": 3,
+   "where": "start at 16, chat 10 of 12, 10 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 17,
+   "where": "start at 16, chat 10 of 12, 10 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 32,
+   "where": "start at 16, chat 10 of 12, 10 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 21,
+   "where": "start at 16, chat 10 of 12, 10 at the start, this is chat 7",
+   "changed_at": 11,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 33,
+   "limit": 4,
+   "where": "start at 16, chat 10 of 12, 10 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 402,
+   "limit": 6,
+   "where": "start at 16, chat 10 of 12, 10 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 42,
+   "limit": 27,
+   "where": "start at 16, chat 10 of 12, 10 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 219,
+   "limit": 1,
+   "where": "start at 16, chat 10 of 12, 10 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 176,
+   "limit": 7,
+   "where": "start at 31, chat 6 of 7, 6 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 84,
+   "limit": 2,
+   "where": "start at 31, chat 6 of 7, 6 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 8,
+   "where": "start at 31, chat 6 of 7, 6 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 213,
+   "limit": 23,
+   "where": "start at 31, chat 6 of 7, 6 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 2,
+   "where": "start at 31, chat 6 of 7, 6 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 17,
+   "where": "start at 31, chat 6 of 7, 6 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 37,
+   "where": "start at 31, chat 6 of 7, 6 at the start, this is chat 6",
+   "changed_at": 7,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 29,
+   "limit": 38,
+   "where": "no_done at 19, chat 0 of 12, 6 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 142,
+   "limit": 10,
+   "where": "no_done at 19, chat 0 of 12, 6 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 162,
+   "limit": 24,
+   "where": "no_done at 19, chat 0 of 12, 6 at the start, this is chat 2",
+   "changed_at": 13,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 3,
+   "limit": 3,
+   "where": "no_done at 19, chat 0 of 12, 6 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 154,
+   "limit": 38,
+   "where": "no_done at 19, chat 0 of 12, 6 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 155,
+   "limit": 36,
+   "where": "no_done at 19, chat 0 of 12, 6 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 24,
+   "limit": 31,
+   "where": "no_done at 19, chat 0 of 12, 6 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 39,
+   "limit": 12,
+   "where": "no_done at 19, chat 0 of 12, 6 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 22,
+   "where": "no_done at 19, chat 0 of 12, 6 at the start, this is chat 8",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 112,
+   "limit": 7,
+   "where": "no_done at 19, chat 0 of 12, 6 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 109,
+   "limit": 22,
+   "where": "no_done at 19, chat 0 of 12, 6 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 32,
+   "where": "no_done at 19, chat 0 of 12, 6 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 13,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 39,
+   "limit": 1,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 34,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 133,
+   "limit": 38,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 3",
+   "changed_at": 6,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 15,
+   "limit": 24,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 4",
+   "changed_at": 13,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 26,
+   "limit": 28,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 20,
+   "limit": 5,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 13,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 17,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 14,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 9",
+   "changed_at": 0,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 36,
+   "limit": 30,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 224,
+   "limit": 10,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 10,
+   "where": "no_done at 21, chat 10 of 13, 7 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 388,
+   "limit": 15,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 21,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 1",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 1,
+   "limit": 17,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 18,
+   "limit": 19,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 87,
+   "limit": 34,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 4",
+   "changed_at": 4,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 5,
+   "limit": 9,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 29,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 6",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 27,
+   "limit": 10,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 214,
+   "limit": 25,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 34,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 9",
+   "changed_at": 20,
+   "top2_gap": 0.0625
+  },
+  {
+   "prompt": 2,
+   "limit": 19,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 101,
+   "limit": 39,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 12,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 118,
+   "limit": 17,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 231,
+   "limit": 17,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 50,
+   "limit": 25,
+   "where": "no_done at 5, chat 1 of 16, 5 at the start, this is chat 15",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 10,
+   "where": "no_done at 9, chat 0 of 2, 2 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 156,
+   "limit": 23,
+   "where": "no_done at 9, chat 0 of 2, 2 at the start, this is chat 1",
+   "changed_at": 3,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 34,
+   "limit": 39,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 7,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 198,
+   "limit": 32,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 22,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 9,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 125,
+   "limit": 34,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 5",
+   "changed_at": 10,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 40,
+   "limit": 29,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 54,
+   "limit": 30,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 45,
+   "limit": 3,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 2,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 28,
+   "limit": 33,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 75,
+   "limit": 8,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 15,
+   "limit": 28,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 12",
+   "changed_at": 13,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 5,
+   "limit": 5,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 2,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 153,
+   "limit": 2,
+   "where": "outside at 181, chat 10 of 16, 3 at the start, this is chat 15",
+   "changed_at": null
+  },
+  {
+   "prompt": 158,
+   "limit": 1,
+   "where": "half_header at 0, chat 0 of 1, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 26,
+   "limit": 39,
+   "where": "half_header at 11, chat 0 of 1, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 22,
+   "where": "half_header at 11, chat 1 of 5, 3 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 295,
+   "limit": 36,
+   "where": "half_header at 11, chat 1 of 5, 3 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 83,
+   "limit": 7,
+   "where": "half_header at 11, chat 1 of 5, 3 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 207,
+   "limit": 10,
+   "where": "half_header at 11, chat 1 of 5, 3 at the start, this is chat 3",
+   "changed_at": 1,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 28,
+   "limit": 33,
+   "where": "half_header at 11, chat 1 of 5, 3 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 5,
+   "where": "no_done at 0, chat 3 of 5, 4 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 16,
+   "limit": 36,
+   "where": "no_done at 0, chat 3 of 5, 4 at the start, this is chat 1",
+   "changed_at": 13,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 433,
+   "limit": 20,
+   "where": "no_done at 0, chat 3 of 5, 4 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 226,
+   "limit": 29,
+   "where": "no_done at 0, chat 3 of 5, 4 at the start, this is chat 3",
+   "changed_at": 20,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 84,
+   "limit": 4,
+   "where": "no_done at 0, chat 3 of 5, 4 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 172,
+   "limit": 6,
+   "where": "outside at 15, chat 0 of 7, 3 at the start, this is chat 0",
+   "changed_at": 4,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 36,
+   "limit": 8,
+   "where": "outside at 15, chat 0 of 7, 3 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 12,
+   "where": "outside at 15, chat 0 of 7, 3 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 152,
+   "limit": 16,
+   "where": "outside at 15, chat 0 of 7, 3 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 246,
+   "limit": 10,
+   "where": "outside at 15, chat 0 of 7, 3 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 89,
+   "limit": 31,
+   "where": "outside at 15, chat 0 of 7, 3 at the start, this is chat 5",
+   "changed_at": 25,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 2,
+   "limit": 29,
+   "where": "outside at 15, chat 0 of 7, 3 at the start, this is chat 6",
+   "changed_at": 1,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 95,
+   "limit": 32,
+   "where": "sent at 2, chat 2 of 5, 2 at the start, this is chat 0",
+   "changed_at": 10,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 8,
+   "limit": 18,
+   "where": "sent at 2, chat 2 of 5, 2 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 3,
+   "where": "sent at 2, chat 2 of 5, 2 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 34,
+   "where": "sent at 2, chat 2 of 5, 2 at the start, this is chat 3",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 105,
+   "limit": 17,
+   "where": "sent at 2, chat 2 of 5, 2 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 111,
+   "limit": 8,
+   "where": "half_header at 15, chat 7 of 9, 9 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 32,
+   "limit": 27,
+   "where": "half_header at 15, chat 7 of 9, 9 at the start, this is chat 1",
+   "changed_at": 17,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 175,
+   "limit": 9,
+   "where": "half_header at 15, chat 7 of 9, 9 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 8,
+   "limit": 27,
+   "where": "half_header at 15, chat 7 of 9, 9 at the start, this is chat 3",
+   "changed_at": 26,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 300,
+   "limit": 29,
+   "where": "half_header at 15, chat 7 of 9, 9 at the start, this is chat 4",
+   "changed_at": 10,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 102,
+   "limit": 11,
+   "where": "half_header at 15, chat 7 of 9, 9 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 26,
+   "where": "half_header at 15, chat 7 of 9, 9 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 452,
+   "limit": 20,
+   "where": "half_header at 15, chat 7 of 9, 9 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 86,
+   "limit": 27,
+   "where": "half_header at 15, chat 7 of 9, 9 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 211,
+   "limit": 4,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 41,
+   "limit": 31,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 540,
+   "limit": 5,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 24,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 18,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 61,
+   "limit": 10,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 5",
+   "changed_at": 8,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 108,
+   "limit": 28,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 256,
+   "limit": 11,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 140,
+   "limit": 10,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 443,
+   "limit": 21,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 29,
+   "limit": 29,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 45,
+   "limit": 28,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 11",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 196,
+   "limit": 13,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 51,
+   "limit": 25,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 13",
+   "changed_at": 6,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 4,
+   "limit": 12,
+   "where": "sent at 1, chat 0 of 15, 4 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 142,
+   "limit": 4,
+   "where": "start at 5, chat 3 of 10, 2 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 129,
+   "limit": 17,
+   "where": "start at 5, chat 3 of 10, 2 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 346,
+   "limit": 18,
+   "where": "start at 5, chat 3 of 10, 2 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 11,
+   "where": "start at 5, chat 3 of 10, 2 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 247,
+   "limit": 1,
+   "where": "start at 5, chat 3 of 10, 2 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 38,
+   "limit": 15,
+   "where": "start at 5, chat 3 of 10, 2 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 23,
+   "limit": 30,
+   "where": "start at 5, chat 3 of 10, 2 at the start, this is chat 6",
+   "changed_at": 1,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 21,
+   "limit": 39,
+   "where": "start at 5, chat 3 of 10, 2 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 35,
+   "where": "start at 5, chat 3 of 10, 2 at the start, this is chat 8",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 262,
+   "limit": 2,
+   "where": "start at 5, chat 3 of 10, 2 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 26,
+   "limit": 20,
+   "where": "no_done at 14, chat 1 of 7, 5 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 334,
+   "limit": 23,
+   "where": "no_done at 14, chat 1 of 7, 5 at the start, this is chat 1",
+   "changed_at": 18,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 40,
+   "limit": 36,
+   "where": "no_done at 14, chat 1 of 7, 5 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 32,
+   "where": "no_done at 14, chat 1 of 7, 5 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 423,
+   "limit": 32,
+   "where": "no_done at 14, chat 1 of 7, 5 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 121,
+   "limit": 6,
+   "where": "no_done at 14, chat 1 of 7, 5 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 10,
+   "where": "no_done at 14, chat 1 of 7, 5 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 32,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 0",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 34,
+   "limit": 23,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 110,
+   "limit": 36,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 2",
+   "changed_at": 9,
+   "top2_gap": 0.0625
+  },
+  {
+   "prompt": 91,
+   "limit": 13,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 48,
+   "limit": 33,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 45,
+   "limit": 18,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 5",
+   "changed_at": 4,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 41,
+   "limit": 7,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 16,
+   "limit": 14,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 7,
+   "limit": 35,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 125,
+   "limit": 25,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 217,
+   "limit": 23,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 8,
+   "limit": 15,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 38,
+   "limit": 20,
+   "where": "sent at 5, chat 3 of 13, 11 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 21,
+   "where": "no_done at 8, chat 2 of 5, 4 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 26,
+   "limit": 9,
+   "where": "no_done at 8, chat 2 of 5, 4 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 182,
+   "limit": 33,
+   "where": "no_done at 8, chat 2 of 5, 4 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 32,
+   "where": "no_done at 8, chat 2 of 5, 4 at the start, this is chat 3",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 27,
+   "limit": 15,
+   "where": "no_done at 8, chat 2 of 5, 4 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 128,
+   "limit": 1,
+   "where": "reread at 0, chat 0 of 12, 11 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 7,
+   "limit": 32,
+   "where": "reread at 0, chat 0 of 12, 11 at the start, this is chat 1",
+   "changed_at": 26,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 35,
+   "limit": 6,
+   "where": "reread at 0, chat 0 of 12, 11 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 212,
+   "limit": 13,
+   "where": "reread at 0, chat 0 of 12, 11 at the start, this is chat 3",
+   "changed_at": 10,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 46,
+   "limit": 25,
+   "where": "reread at 0, chat 0 of 12, 11 at the start, this is chat 4",
+   "changed_at": 4,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 4,
+   "limit": 21,
+   "where": "reread at 0, chat 0 of 12, 11 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 21,
+   "limit": 15,
+   "where": "reread at 0, chat 0 of 12, 11 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 159,
+   "limit": 20,
+   "where": "reread at 0, chat 0 of 12, 11 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 35,
+   "where": "reread at 0, chat 0 of 12, 11 at the start, this is chat 8",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 4,
+   "limit": 2,
+   "where": "reread at 0, chat 0 of 12, 11 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 26,
+   "limit": 16,
+   "where": "reread at 0, chat 0 of 12, 11 at the start, this is chat 10",
+   "changed_at": 10,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 5,
+   "limit": 21,
+   "where": "reread at 0, chat 0 of 12, 11 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 367,
+   "limit": 20,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 27,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 420,
+   "limit": 17,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 2",
+   "changed_at": 0,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 552,
+   "limit": 8,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 176,
+   "limit": 1,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 10,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 12,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 41,
+   "limit": 36,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 37,
+   "limit": 39,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 8",
+   "changed_at": 35,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 1,
+   "limit": 10,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 25,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 10",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 5,
+   "limit": 6,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 155,
+   "limit": 30,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 10,
+   "limit": 11,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 249,
+   "limit": 32,
+   "where": "no_done at 9, chat 0 of 15, 9 at the start, this is chat 14",
+   "changed_at": 11,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 2,
+   "limit": 8,
+   "where": "half_body at 15, chat 5 of 9, 7 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 240,
+   "limit": 4,
+   "where": "half_body at 15, chat 5 of 9, 7 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 17,
+   "where": "half_body at 15, chat 5 of 9, 7 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 72,
+   "limit": 34,
+   "where": "half_body at 15, chat 5 of 9, 7 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 149,
+   "limit": 14,
+   "where": "half_body at 15, chat 5 of 9, 7 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 16,
+   "where": "half_body at 15, chat 5 of 9, 7 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 157,
+   "limit": 22,
+   "where": "half_body at 15, chat 5 of 9, 7 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 37,
+   "where": "half_body at 15, chat 5 of 9, 7 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 20,
+   "limit": 19,
+   "where": "half_body at 15, chat 5 of 9, 7 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 6,
+   "limit": 29,
+   "where": "unsent at 0, chat 0 of 1, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 18,
+   "where": "unsent at 0, chat 6 of 7, 7 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 9,
+   "limit": 5,
+   "where": "unsent at 0, chat 6 of 7, 7 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 33,
+   "where": "unsent at 0, chat 6 of 7, 7 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 149,
+   "limit": 20,
+   "where": "unsent at 0, chat 6 of 7, 7 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 244,
+   "limit": 18,
+   "where": "unsent at 0, chat 6 of 7, 7 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 110,
+   "limit": 36,
+   "where": "unsent at 0, chat 6 of 7, 7 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 160,
+   "limit": 28,
+   "where": "unsent at 0, chat 6 of 7, 7 at the start, this is chat 6",
+   "changed_at": 8,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 38,
+   "limit": 36,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 17,
+   "limit": 24,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 30,
+   "limit": 32,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 16,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 200,
+   "limit": 5,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 4",
+   "changed_at": 4,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 352,
+   "limit": 33,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 5",
+   "changed_at": 2,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 4,
+   "limit": 29,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 6",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 2,
+   "limit": 18,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 136,
+   "limit": 21,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 8",
+   "changed_at": 4,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 3,
+   "limit": 32,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 9",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 3,
+   "limit": 26,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 10",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 148,
+   "limit": 3,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 231,
+   "limit": 9,
+   "where": "half_body at 1, chat 5 of 13, 7 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 24,
+   "where": "outside at 21, chat 0 of 2, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 8,
+   "where": "outside at 21, chat 0 of 2, 1 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 152,
+   "limit": 26,
+   "where": "start at 2, chat 5 of 9, 4 at the start, this is chat 0",
+   "changed_at": 20,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 62,
+   "limit": 11,
+   "where": "start at 2, chat 5 of 9, 4 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 34,
+   "limit": 3,
+   "where": "start at 2, chat 5 of 9, 4 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 12,
+   "where": "start at 2, chat 5 of 9, 4 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 43,
+   "limit": 6,
+   "where": "start at 2, chat 5 of 9, 4 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 26,
+   "limit": 17,
+   "where": "start at 2, chat 5 of 9, 4 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 68,
+   "limit": 17,
+   "where": "start at 2, chat 5 of 9, 4 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 436,
+   "limit": 36,
+   "where": "start at 2, chat 5 of 9, 4 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 40,
+   "limit": 33,
+   "where": "start at 2, chat 5 of 9, 4 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 31,
+   "where": "sent at 5, chat 0 of 6, 6 at the start, this is chat 0",
+   "changed_at": 11,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 1,
+   "limit": 34,
+   "where": "sent at 5, chat 0 of 6, 6 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 82,
+   "limit": 7,
+   "where": "sent at 5, chat 0 of 6, 6 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 234,
+   "limit": 29,
+   "where": "sent at 5, chat 0 of 6, 6 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 34,
+   "limit": 33,
+   "where": "sent at 5, chat 0 of 6, 6 at the start, this is chat 4",
+   "changed_at": 11,
+   "top2_gap": 0.0625
+  },
+  {
+   "prompt": 32,
+   "limit": 9,
+   "where": "sent at 5, chat 0 of 6, 6 at the start, this is chat 5",
+   "changed_at": 8,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 2,
+   "limit": 20,
+   "where": "start at 0, chat 2 of 7, 2 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 173,
+   "limit": 23,
+   "where": "start at 0, chat 2 of 7, 2 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 29,
+   "where": "start at 0, chat 2 of 7, 2 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 93,
+   "limit": 20,
+   "where": "start at 0, chat 2 of 7, 2 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 172,
+   "limit": 2,
+   "where": "start at 0, chat 2 of 7, 2 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 196,
+   "limit": 25,
+   "where": "start at 0, chat 2 of 7, 2 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 8,
+   "where": "start at 0, chat 2 of 7, 2 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 27,
+   "limit": 31,
+   "where": "unsent at 2, chat 3 of 11, 4 at the start, this is chat 0",
+   "changed_at": 4,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 5,
+   "limit": 26,
+   "where": "unsent at 2, chat 3 of 11, 4 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 240,
+   "limit": 7,
+   "where": "unsent at 2, chat 3 of 11, 4 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 7,
+   "where": "unsent at 2, chat 3 of 11, 4 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 158,
+   "limit": 34,
+   "where": "unsent at 2, chat 3 of 11, 4 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 1,
+   "where": "unsent at 2, chat 3 of 11, 4 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 161,
+   "limit": 36,
+   "where": "unsent at 2, chat 3 of 11, 4 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 32,
+   "limit": 11,
+   "where": "unsent at 2, chat 3 of 11, 4 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 2,
+   "where": "unsent at 2, chat 3 of 11, 4 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 46,
+   "limit": 15,
+   "where": "unsent at 2, chat 3 of 11, 4 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 22,
+   "where": "unsent at 2, chat 3 of 11, 4 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 18,
+   "limit": 1,
+   "where": "reread at 4, chat 4 of 12, 9 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 25,
+   "where": "reread at 4, chat 4 of 12, 9 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 20,
+   "limit": 2,
+   "where": "reread at 4, chat 4 of 12, 9 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 3,
+   "where": "reread at 4, chat 4 of 12, 9 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 10,
+   "where": "reread at 4, chat 4 of 12, 9 at the start, this is chat 4",
+   "changed_at": 5,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 18,
+   "limit": 27,
+   "where": "reread at 4, chat 4 of 12, 9 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 13,
+   "limit": 16,
+   "where": "reread at 4, chat 4 of 12, 9 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 19,
+   "limit": 14,
+   "where": "reread at 4, chat 4 of 12, 9 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 133,
+   "limit": 27,
+   "where": "reread at 4, chat 4 of 12, 9 at the start, this is chat 8",
+   "changed_at": 13,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 223,
+   "limit": 28,
+   "where": "reread at 4, chat 4 of 12, 9 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 12,
+   "limit": 15,
+   "where": "reread at 4, chat 4 of 12, 9 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 349,
+   "limit": 26,
+   "where": "reread at 4, chat 4 of 12, 9 at the start, this is chat 11",
+   "changed_at": 2,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 25,
+   "limit": 21,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 485,
+   "limit": 4,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 17,
+   "limit": 27,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 108,
+   "limit": 30,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 3",
+   "changed_at": 6,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 174,
+   "limit": 22,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 163,
+   "limit": 38,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 5",
+   "changed_at": 13,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 52,
+   "limit": 8,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 147,
+   "limit": 23,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 56,
+   "limit": 13,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 202,
+   "limit": 21,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 43,
+   "limit": 19,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 421,
+   "limit": 18,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 356,
+   "limit": 9,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 35,
+   "limit": 11,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 26,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 80,
+   "limit": 28,
+   "where": "unsent at 9, chat 5 of 16, 7 at the start, this is chat 15",
+   "changed_at": 11,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 229,
+   "limit": 22,
+   "where": "outside at 53, chat 4 of 5, 4 at the start, this is chat 0",
+   "changed_at": 20,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 2,
+   "limit": 11,
+   "where": "outside at 53, chat 4 of 5, 4 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 87,
+   "limit": 22,
+   "where": "outside at 53, chat 4 of 5, 4 at the start, this is chat 2",
+   "changed_at": 10,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 18,
+   "limit": 20,
+   "where": "outside at 53, chat 4 of 5, 4 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 18,
+   "limit": 25,
+   "where": "outside at 53, chat 4 of 5, 4 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 7,
+   "where": "reread at 5, chat 3 of 5, 5 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 8,
+   "where": "reread at 5, chat 3 of 5, 5 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 71,
+   "limit": 25,
+   "where": "reread at 5, chat 3 of 5, 5 at the start, this is chat 2",
+   "changed_at": 8,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 5,
+   "limit": 8,
+   "where": "reread at 5, chat 3 of 5, 5 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 38,
+   "limit": 21,
+   "where": "reread at 5, chat 3 of 5, 5 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 2,
+   "where": "half_header at 3, chat 4 of 6, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 9,
+   "limit": 39,
+   "where": "half_header at 3, chat 4 of 6, 1 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 17,
+   "where": "half_header at 3, chat 4 of 6, 1 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 25,
+   "where": "half_header at 3, chat 4 of 6, 1 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 4,
+   "where": "half_header at 3, chat 4 of 6, 1 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 415,
+   "limit": 22,
+   "where": "half_header at 3, chat 4 of 6, 1 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 110,
+   "limit": 12,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 8,
+   "limit": 11,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 29,
+   "limit": 30,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 26,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 25,
+   "limit": 17,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 114,
+   "limit": 19,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 5",
+   "changed_at": 6,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 19,
+   "limit": 9,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 13,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 36,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 485,
+   "limit": 36,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 24,
+   "limit": 7,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 32,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 11",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 177,
+   "limit": 1,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 231,
+   "limit": 22,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 37,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 14",
+   "changed_at": 5,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 363,
+   "limit": 25,
+   "where": "unsent at 4, chat 7 of 16, 7 at the start, this is chat 15",
+   "changed_at": null
+  },
+  {
+   "prompt": 123,
+   "limit": 26,
+   "where": "start at 7, chat 1 of 10, 6 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 119,
+   "limit": 15,
+   "where": "start at 7, chat 1 of 10, 6 at the start, this is chat 1",
+   "changed_at": 4,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 86,
+   "limit": 28,
+   "where": "start at 7, chat 1 of 10, 6 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 156,
+   "limit": 19,
+   "where": "start at 7, chat 1 of 10, 6 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 8,
+   "where": "start at 7, chat 1 of 10, 6 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 353,
+   "limit": 16,
+   "where": "start at 7, chat 1 of 10, 6 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 21,
+   "limit": 15,
+   "where": "start at 7, chat 1 of 10, 6 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 30,
+   "where": "start at 7, chat 1 of 10, 6 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 15,
+   "limit": 26,
+   "where": "start at 7, chat 1 of 10, 6 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 123,
+   "limit": 21,
+   "where": "start at 7, chat 1 of 10, 6 at the start, this is chat 9",
+   "changed_at": 18,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 1,
+   "limit": 27,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 21,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 1",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 35,
+   "limit": 24,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 1,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 9,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 6,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 34,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 526,
+   "limit": 12,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 7",
+   "changed_at": 2,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 28,
+   "limit": 25,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 447,
+   "limit": 14,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 276,
+   "limit": 2,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 67,
+   "limit": 22,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 457,
+   "limit": 6,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 6,
+   "limit": 7,
+   "where": "half_body at 22, chat 0 of 14, 3 at the start, this is chat 13",
+   "changed_at": 5,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 6,
+   "limit": 13,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 74,
+   "limit": 8,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 33,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 113,
+   "limit": 30,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 215,
+   "limit": 17,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 514,
+   "limit": 33,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 38,
+   "limit": 30,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 20,
+   "limit": 27,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 7",
+   "changed_at": 13,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 2,
+   "limit": 36,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 138,
+   "limit": 28,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 26,
+   "limit": 31,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 28,
+   "limit": 19,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 80,
+   "limit": 39,
+   "where": "unsent at 5, chat 8 of 13, 4 at the start, this is chat 12",
+   "changed_at": 25,
+   "top2_gap": 0.0625
+  },
+  {
+   "prompt": 21,
+   "limit": 22,
+   "where": "no_done at 3, chat 1 of 2, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 13,
+   "limit": 13,
+   "where": "no_done at 3, chat 1 of 2, 1 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 201,
+   "limit": 35,
+   "where": "sent at 12, chat 3 of 7, 2 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 439,
+   "limit": 37,
+   "where": "sent at 12, chat 3 of 7, 2 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 3,
+   "where": "sent at 12, chat 3 of 7, 2 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 11,
+   "limit": 36,
+   "where": "sent at 12, chat 3 of 7, 2 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 42,
+   "limit": 4,
+   "where": "sent at 12, chat 3 of 7, 2 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 27,
+   "limit": 15,
+   "where": "sent at 12, chat 3 of 7, 2 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 19,
+   "where": "sent at 12, chat 3 of 7, 2 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 145,
+   "limit": 30,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 8,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 17,
+   "limit": 35,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 2",
+   "changed_at": 13,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 19,
+   "limit": 2,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 90,
+   "limit": 27,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 41,
+   "limit": 1,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 9,
+   "limit": 20,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 6",
+   "changed_at": 13,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 38,
+   "limit": 5,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 1,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 16,
+   "limit": 20,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 2,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 208,
+   "limit": 17,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 18,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 18,
+   "limit": 33,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 189,
+   "limit": 6,
+   "where": "start at 20, chat 2 of 15, 11 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 267,
+   "limit": 2,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 10,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 1",
+   "changed_at": 4,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 5,
+   "limit": 16,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 25,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 3",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 3,
+   "limit": 24,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 4",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 8,
+   "limit": 4,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 116,
+   "limit": 1,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 11,
+   "limit": 17,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 212,
+   "limit": 7,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 258,
+   "limit": 37,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 9",
+   "changed_at": 26,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 1,
+   "limit": 38,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 11,
+   "limit": 34,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 20,
+   "limit": 36,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 31,
+   "limit": 26,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 23,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 25,
+   "limit": 36,
+   "where": "half_header at 0, chat 6 of 16, 11 at the start, this is chat 15",
+   "changed_at": null
+  },
+  {
+   "prompt": 169,
+   "limit": 3,
+   "where": "sent at 2, chat 1 of 3, 2 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 19,
+   "where": "sent at 2, chat 1 of 3, 2 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 13,
+   "where": "sent at 2, chat 1 of 3, 2 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 21,
+   "where": "half_body at 7, chat 0 of 4, 2 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 24,
+   "limit": 28,
+   "where": "half_body at 7, chat 0 of 4, 2 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 24,
+   "limit": 1,
+   "where": "half_body at 7, chat 0 of 4, 2 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 228,
+   "limit": 21,
+   "where": "half_body at 7, chat 0 of 4, 2 at the start, this is chat 3",
+   "changed_at": 20,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 98,
+   "limit": 17,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 32,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 1",
+   "changed_at": 18,
+   "top2_gap": 0.0625
+  },
+  {
+   "prompt": 434,
+   "limit": 24,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 2",
+   "changed_at": 17,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 9,
+   "limit": 15,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 32,
+   "limit": 16,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 12,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 24,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 467,
+   "limit": 16,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 275,
+   "limit": 26,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 60,
+   "limit": 11,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 196,
+   "limit": 10,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 23,
+   "limit": 12,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 28,
+   "limit": 12,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 12",
+   "changed_at": 3,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 16,
+   "limit": 16,
+   "where": "unsent at 5, chat 13 of 14, 12 at the start, this is chat 13",
+   "changed_at": 13,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 64,
+   "limit": 27,
+   "where": "unsent at 16, chat 0 of 1, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 35,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 0",
+   "changed_at": 32,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 5,
+   "limit": 16,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 133,
+   "limit": 27,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 2",
+   "changed_at": 4,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 78,
+   "limit": 17,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 14,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 5,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 340,
+   "limit": 9,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 152,
+   "limit": 23,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 154,
+   "limit": 33,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 24,
+   "limit": 31,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 9",
+   "changed_at": 26,
+   "top2_gap": 0.0625
+  },
+  {
+   "prompt": 4,
+   "limit": 22,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 286,
+   "limit": 9,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 291,
+   "limit": 23,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 189,
+   "limit": 26,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 13",
+   "changed_at": 10,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 75,
+   "limit": 16,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 15,
+   "limit": 17,
+   "where": "unsent at 12, chat 4 of 16, 16 at the start, this is chat 15",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 30,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 0",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 5,
+   "limit": 39,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 14,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 24,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 17,
+   "limit": 2,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 23,
+   "limit": 26,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 223,
+   "limit": 6,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 26,
+   "limit": 12,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 18,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 58,
+   "limit": 25,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 22,
+   "limit": 12,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 440,
+   "limit": 27,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 42,
+   "limit": 28,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 6,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 277,
+   "limit": 13,
+   "where": "start at 4, chat 5 of 15, 6 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 18,
+   "limit": 30,
+   "where": "half_header at 6, chat 0 of 11, 7 at the start, this is chat 0",
+   "changed_at": 17,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 36,
+   "limit": 17,
+   "where": "half_header at 6, chat 0 of 11, 7 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 136,
+   "limit": 11,
+   "where": "half_header at 6, chat 0 of 11, 7 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 116,
+   "limit": 38,
+   "where": "half_header at 6, chat 0 of 11, 7 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 19,
+   "where": "half_header at 6, chat 0 of 11, 7 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 18,
+   "where": "half_header at 6, chat 0 of 11, 7 at the start, this is chat 5",
+   "changed_at": 4,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 3,
+   "limit": 35,
+   "where": "half_header at 6, chat 0 of 11, 7 at the start, this is chat 6",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 5,
+   "limit": 39,
+   "where": "half_header at 6, chat 0 of 11, 7 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 27,
+   "where": "half_header at 6, chat 0 of 11, 7 at the start, this is chat 8",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 28,
+   "limit": 21,
+   "where": "half_header at 6, chat 0 of 11, 7 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 37,
+   "limit": 38,
+   "where": "half_header at 6, chat 0 of 11, 7 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 143,
+   "limit": 35,
+   "where": "no_done at 3, chat 0 of 5, 5 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 10,
+   "where": "no_done at 3, chat 0 of 5, 5 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 38,
+   "where": "no_done at 3, chat 0 of 5, 5 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 37,
+   "limit": 31,
+   "where": "no_done at 3, chat 0 of 5, 5 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 179,
+   "limit": 14,
+   "where": "no_done at 3, chat 0 of 5, 5 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 10,
+   "limit": 8,
+   "where": "reread at 5, chat 0 of 5, 4 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 246,
+   "limit": 10,
+   "where": "reread at 5, chat 0 of 5, 4 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 65,
+   "limit": 6,
+   "where": "reread at 5, chat 0 of 5, 4 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 194,
+   "limit": 29,
+   "where": "reread at 5, chat 0 of 5, 4 at the start, this is chat 3",
+   "changed_at": 24,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 73,
+   "limit": 31,
+   "where": "reread at 5, chat 0 of 5, 4 at the start, this is chat 4",
+   "changed_at": 8,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 63,
+   "limit": 15,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 33,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 73,
+   "limit": 10,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 40,
+   "limit": 37,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 18,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 157,
+   "limit": 26,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 57,
+   "limit": 33,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 6",
+   "changed_at": 8,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 188,
+   "limit": 3,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 220,
+   "limit": 33,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 8",
+   "changed_at": 20,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 4,
+   "limit": 5,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 377,
+   "limit": 28,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 10",
+   "changed_at": 13,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 8,
+   "limit": 34,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 11",
+   "changed_at": 26,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 5,
+   "limit": 23,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 22,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 13",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 123,
+   "limit": 27,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 23,
+   "where": "unsent at 30, chat 1 of 16, 6 at the start, this is chat 15",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 41,
+   "limit": 39,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 21,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 137,
+   "limit": 10,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 194,
+   "limit": 24,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 247,
+   "limit": 14,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 4",
+   "changed_at": 13,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 1,
+   "limit": 35,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 5",
+   "changed_at": 31,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 6,
+   "limit": 16,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 6",
+   "changed_at": 5,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 88,
+   "limit": 21,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 33,
+   "limit": 36,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 8,
+   "limit": 29,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 9",
+   "changed_at": 26,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 186,
+   "limit": 39,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 93,
+   "limit": 6,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 301,
+   "limit": 25,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 12",
+   "changed_at": 6,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 116,
+   "limit": 23,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 22,
+   "limit": 3,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 30,
+   "limit": 36,
+   "where": "outside at 353, chat 2 of 16, 10 at the start, this is chat 15",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 22,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 0",
+   "changed_at": 5,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 25,
+   "limit": 29,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 107,
+   "limit": 31,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 92,
+   "limit": 6,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 3",
+   "changed_at": 3,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 1,
+   "limit": 38,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 4",
+   "changed_at": 20,
+   "top2_gap": 0.0625
+  },
+  {
+   "prompt": 3,
+   "limit": 37,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 41,
+   "limit": 7,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 224,
+   "limit": 9,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 7",
+   "changed_at": 5,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 25,
+   "limit": 11,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 9,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 28,
+   "limit": 32,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 210,
+   "limit": 14,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 12,
+   "where": "half_header at 0, chat 9 of 13, 6 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 45,
+   "limit": 1,
+   "where": "start at 20, chat 2 of 3, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 29,
+   "limit": 1,
+   "where": "start at 20, chat 2 of 3, 1 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 149,
+   "limit": 32,
+   "where": "start at 20, chat 2 of 3, 1 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 75,
+   "limit": 7,
+   "where": "sent at 8, chat 6 of 8, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 122,
+   "limit": 23,
+   "where": "sent at 8, chat 6 of 8, 1 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 192,
+   "limit": 36,
+   "where": "sent at 8, chat 6 of 8, 1 at the start, this is chat 2",
+   "changed_at": 24,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 180,
+   "limit": 25,
+   "where": "sent at 8, chat 6 of 8, 1 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 34,
+   "where": "sent at 8, chat 6 of 8, 1 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 13,
+   "limit": 28,
+   "where": "sent at 8, chat 6 of 8, 1 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 18,
+   "limit": 13,
+   "where": "sent at 8, chat 6 of 8, 1 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 38,
+   "limit": 29,
+   "where": "sent at 8, chat 6 of 8, 1 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 8,
+   "limit": 10,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 34,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 1",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 379,
+   "limit": 14,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 100,
+   "limit": 35,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 470,
+   "limit": 30,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 40,
+   "limit": 15,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 36,
+   "limit": 27,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 34,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 29,
+   "limit": 6,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 36,
+   "limit": 9,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 7,
+   "limit": 34,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 10",
+   "changed_at": 26,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 190,
+   "limit": 31,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 14,
+   "where": "start at 28, chat 3 of 13, 4 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 13,
+   "limit": 6,
+   "where": "start at 2, chat 3 of 5, 2 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 34,
+   "limit": 26,
+   "where": "start at 2, chat 3 of 5, 2 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 59,
+   "limit": 6,
+   "where": "start at 2, chat 3 of 5, 2 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 6,
+   "where": "start at 2, chat 3 of 5, 2 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 34,
+   "limit": 16,
+   "where": "start at 2, chat 3 of 5, 2 at the start, this is chat 4",
+   "changed_at": 1,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 1,
+   "limit": 21,
+   "where": "half_header at 31, chat 4 of 5, 3 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 13,
+   "where": "half_header at 31, chat 4 of 5, 3 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 114,
+   "limit": 25,
+   "where": "half_header at 31, chat 4 of 5, 3 at the start, this is chat 2",
+   "changed_at": 13,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 147,
+   "limit": 29,
+   "where": "half_header at 31, chat 4 of 5, 3 at the start, this is chat 3",
+   "changed_at": 5,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 3,
+   "limit": 34,
+   "where": "half_header at 31, chat 4 of 5, 3 at the start, this is chat 4",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 58,
+   "limit": 8,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 34,
+   "limit": 35,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 1",
+   "changed_at": 1,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 40,
+   "limit": 20,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 8,
+   "limit": 24,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 3",
+   "changed_at": 23,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 5,
+   "limit": 16,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 4",
+   "changed_at": 5,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 5,
+   "limit": 30,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 5",
+   "changed_at": 5,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 59,
+   "limit": 36,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 244,
+   "limit": 8,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 11,
+   "limit": 1,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 33,
+   "limit": 10,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 38,
+   "limit": 18,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 37,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 11",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 99,
+   "limit": 3,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 4,
+   "where": "sent at 8, chat 5 of 14, 11 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 29,
+   "limit": 38,
+   "where": "outside at 191, chat 9 of 10, 10 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 27,
+   "limit": 14,
+   "where": "outside at 191, chat 9 of 10, 10 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 11,
+   "limit": 17,
+   "where": "outside at 191, chat 9 of 10, 10 at the start, this is chat 2",
+   "changed_at": 5,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 2,
+   "limit": 36,
+   "where": "outside at 191, chat 9 of 10, 10 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 21,
+   "limit": 35,
+   "where": "outside at 191, chat 9 of 10, 10 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 306,
+   "limit": 7,
+   "where": "outside at 191, chat 9 of 10, 10 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 243,
+   "limit": 17,
+   "where": "outside at 191, chat 9 of 10, 10 at the start, this is chat 6",
+   "changed_at": 4,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 226,
+   "limit": 10,
+   "where": "outside at 191, chat 9 of 10, 10 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 396,
+   "limit": 29,
+   "where": "outside at 191, chat 9 of 10, 10 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 28,
+   "where": "outside at 191, chat 9 of 10, 10 at the start, this is chat 9",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 220,
+   "limit": 17,
+   "where": "half_header at 15, chat 0 of 1, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 1,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 21,
+   "limit": 7,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 21,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 21,
+   "limit": 9,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 31,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 4",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 363,
+   "limit": 28,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 5",
+   "changed_at": 4,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 175,
+   "limit": 38,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 6",
+   "changed_at": 15,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 5,
+   "limit": 29,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 16,
+   "limit": 34,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 8",
+   "changed_at": 2,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 103,
+   "limit": 26,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 19,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 23,
+   "limit": 34,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 1,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 42,
+   "limit": 22,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 132,
+   "limit": 16,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 22,
+   "limit": 30,
+   "where": "half_body at 14, chat 5 of 16, 13 at the start, this is chat 15",
+   "changed_at": null
+  },
+  {
+   "prompt": 23,
+   "limit": 8,
+   "where": "no_done at 7, chat 9 of 11, 5 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 20,
+   "limit": 7,
+   "where": "no_done at 7, chat 9 of 11, 5 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 58,
+   "limit": 16,
+   "where": "no_done at 7, chat 9 of 11, 5 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 11,
+   "where": "no_done at 7, chat 9 of 11, 5 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 13,
+   "limit": 11,
+   "where": "no_done at 7, chat 9 of 11, 5 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 10,
+   "limit": 36,
+   "where": "no_done at 7, chat 9 of 11, 5 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 126,
+   "limit": 7,
+   "where": "no_done at 7, chat 9 of 11, 5 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 226,
+   "limit": 14,
+   "where": "no_done at 7, chat 9 of 11, 5 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 62,
+   "limit": 15,
+   "where": "no_done at 7, chat 9 of 11, 5 at the start, this is chat 8",
+   "changed_at": 8,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 78,
+   "limit": 24,
+   "where": "no_done at 7, chat 9 of 11, 5 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 9,
+   "limit": 38,
+   "where": "no_done at 7, chat 9 of 11, 5 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 159,
+   "limit": 11,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 28,
+   "limit": 21,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 19,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 2",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 41,
+   "limit": 30,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 30,
+   "limit": 39,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 106,
+   "limit": 3,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 171,
+   "limit": 29,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 6",
+   "changed_at": 10,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 203,
+   "limit": 37,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 7",
+   "changed_at": 18,
+   "top2_gap": 0.0625
+  },
+  {
+   "prompt": 38,
+   "limit": 9,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 26,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 81,
+   "limit": 28,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 22,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 27,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 12",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 68,
+   "limit": 5,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 25,
+   "where": "no_done at 25, chat 6 of 15, 11 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 28,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 0",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 75,
+   "limit": 10,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 153,
+   "limit": 38,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 127,
+   "limit": 24,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 140,
+   "limit": 23,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 29,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 231,
+   "limit": 22,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 18,
+   "limit": 22,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 31,
+   "limit": 5,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 15,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 42,
+   "limit": 28,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 297,
+   "limit": 26,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 11",
+   "changed_at": 5,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 276,
+   "limit": 3,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 12",
+   "changed_at": 2,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 12,
+   "limit": 7,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 20,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 34,
+   "limit": 38,
+   "where": "half_body at 24, chat 10 of 16, 15 at the start, this is chat 15",
+   "changed_at": null
+  },
+  {
+   "prompt": 278,
+   "limit": 14,
+   "where": "reread at 0, chat 3 of 8, 8 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 435,
+   "limit": 3,
+   "where": "reread at 0, chat 3 of 8, 8 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 1,
+   "where": "reread at 0, chat 3 of 8, 8 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 60,
+   "limit": 1,
+   "where": "reread at 0, chat 3 of 8, 8 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 10,
+   "where": "reread at 0, chat 3 of 8, 8 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 12,
+   "limit": 38,
+   "where": "reread at 0, chat 3 of 8, 8 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 41,
+   "limit": 9,
+   "where": "reread at 0, chat 3 of 8, 8 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 39,
+   "where": "reread at 0, chat 3 of 8, 8 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 8,
+   "limit": 9,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 61,
+   "limit": 33,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 37,
+   "limit": 3,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 36,
+   "limit": 24,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 104,
+   "limit": 35,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 4",
+   "changed_at": 5,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 248,
+   "limit": 37,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 5",
+   "changed_at": 8,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 4,
+   "limit": 24,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 6,
+   "limit": 33,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 7",
+   "changed_at": 5,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 9,
+   "limit": 1,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 26,
+   "limit": 9,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 35,
+   "limit": 31,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 25,
+   "limit": 9,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 21,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 33,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 258,
+   "limit": 21,
+   "where": "half_header at 3, chat 10 of 15, 10 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 49,
+   "limit": 36,
+   "where": "start at 5, chat 2 of 4, 3 at the start, this is chat 0",
+   "changed_at": 13,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 239,
+   "limit": 15,
+   "where": "start at 5, chat 2 of 4, 3 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 432,
+   "limit": 35,
+   "where": "start at 5, chat 2 of 4, 3 at the start, this is chat 2",
+   "changed_at": 3,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 48,
+   "limit": 17,
+   "where": "start at 5, chat 2 of 4, 3 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 26,
+   "limit": 34,
+   "where": "reread at 26, chat 0 of 8, 6 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 13,
+   "where": "reread at 26, chat 0 of 8, 6 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 3,
+   "where": "reread at 26, chat 0 of 8, 6 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 31,
+   "limit": 39,
+   "where": "reread at 26, chat 0 of 8, 6 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 21,
+   "limit": 26,
+   "where": "reread at 26, chat 0 of 8, 6 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 13,
+   "where": "reread at 26, chat 0 of 8, 6 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 30,
+   "where": "reread at 26, chat 0 of 8, 6 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 252,
+   "limit": 24,
+   "where": "reread at 26, chat 0 of 8, 6 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 27,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 0",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 158,
+   "limit": 28,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 1",
+   "changed_at": 5,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 139,
+   "limit": 17,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 2",
+   "changed_at": 2,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 4,
+   "limit": 1,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 7,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 26,
+   "limit": 26,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 114,
+   "limit": 21,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 6",
+   "changed_at": 13,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 92,
+   "limit": 8,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 93,
+   "limit": 17,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 63,
+   "limit": 25,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 33,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 15,
+   "limit": 27,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 11",
+   "changed_at": 13,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 5,
+   "limit": 36,
+   "where": "reread at 17, chat 12 of 13, 12 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 58,
+   "limit": 36,
+   "where": "outside at 26, chat 1 of 12, 9 at the start, this is chat 0",
+   "changed_at": 10,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 2,
+   "limit": 38,
+   "where": "outside at 26, chat 1 of 12, 9 at the start, this is chat 1",
+   "changed_at": 17,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 1,
+   "limit": 14,
+   "where": "outside at 26, chat 1 of 12, 9 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 69,
+   "limit": 15,
+   "where": "outside at 26, chat 1 of 12, 9 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 9,
+   "where": "outside at 26, chat 1 of 12, 9 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 271,
+   "limit": 10,
+   "where": "outside at 26, chat 1 of 12, 9 at the start, this is chat 5",
+   "changed_at": 2,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 336,
+   "limit": 22,
+   "where": "outside at 26, chat 1 of 12, 9 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 40,
+   "limit": 33,
+   "where": "outside at 26, chat 1 of 12, 9 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 147,
+   "limit": 39,
+   "where": "outside at 26, chat 1 of 12, 9 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 33,
+   "where": "outside at 26, chat 1 of 12, 9 at the start, this is chat 9",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 33,
+   "limit": 22,
+   "where": "outside at 26, chat 1 of 12, 9 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 28,
+   "limit": 32,
+   "where": "outside at 26, chat 1 of 12, 9 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 227,
+   "limit": 23,
+   "where": "no_done at 13, chat 3 of 5, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 13,
+   "limit": 3,
+   "where": "no_done at 13, chat 3 of 5, 1 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 104,
+   "limit": 8,
+   "where": "no_done at 13, chat 3 of 5, 1 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 79,
+   "limit": 38,
+   "where": "no_done at 13, chat 3 of 5, 1 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 8,
+   "limit": 31,
+   "where": "no_done at 13, chat 3 of 5, 1 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 149,
+   "limit": 28,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 0",
+   "changed_at": 12,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 15,
+   "limit": 18,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 21,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 173,
+   "limit": 22,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 3",
+   "changed_at": 19,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 32,
+   "limit": 9,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 42,
+   "limit": 32,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 36,
+   "limit": 38,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 179,
+   "limit": 6,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 7",
+   "changed_at": 5,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 206,
+   "limit": 23,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 21,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 168,
+   "limit": 1,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 12,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 7,
+   "limit": 31,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 12",
+   "changed_at": 26,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 37,
+   "limit": 17,
+   "where": "reread at 12, chat 0 of 14, 12 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 39,
+   "limit": 10,
+   "where": "no_done at 1, chat 2 of 5, 2 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 19,
+   "where": "no_done at 1, chat 2 of 5, 2 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 7,
+   "where": "no_done at 1, chat 2 of 5, 2 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 23,
+   "limit": 12,
+   "where": "no_done at 1, chat 2 of 5, 2 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 321,
+   "limit": 12,
+   "where": "no_done at 1, chat 2 of 5, 2 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 340,
+   "limit": 34,
+   "where": "no_done at 10, chat 6 of 12, 10 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 285,
+   "limit": 4,
+   "where": "no_done at 10, chat 6 of 12, 10 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 20,
+   "limit": 32,
+   "where": "no_done at 10, chat 6 of 12, 10 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 28,
+   "limit": 9,
+   "where": "no_done at 10, chat 6 of 12, 10 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 102,
+   "limit": 24,
+   "where": "no_done at 10, chat 6 of 12, 10 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 35,
+   "limit": 9,
+   "where": "no_done at 10, chat 6 of 12, 10 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 27,
+   "limit": 21,
+   "where": "no_done at 10, chat 6 of 12, 10 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 243,
+   "limit": 33,
+   "where": "no_done at 10, chat 6 of 12, 10 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 49,
+   "limit": 2,
+   "where": "no_done at 10, chat 6 of 12, 10 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 25,
+   "limit": 33,
+   "where": "no_done at 10, chat 6 of 12, 10 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 12,
+   "where": "no_done at 10, chat 6 of 12, 10 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 34,
+   "where": "no_done at 10, chat 6 of 12, 10 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 9,
+   "limit": 31,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 42,
+   "limit": 36,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 4,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 15,
+   "limit": 13,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 12,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 34,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 18,
+   "limit": 14,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 229,
+   "limit": 37,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 27,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 30,
+   "limit": 38,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 22,
+   "limit": 19,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 244,
+   "limit": 27,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 257,
+   "limit": 34,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 134,
+   "limit": 22,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 251,
+   "limit": 18,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 14",
+   "changed_at": 4,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 4,
+   "limit": 20,
+   "where": "no_done at 21, chat 13 of 16, 5 at the start, this is chat 15",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 33,
+   "where": "no_done at 8, chat 3 of 7, 3 at the start, this is chat 0",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 5,
+   "limit": 32,
+   "where": "no_done at 8, chat 3 of 7, 3 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 28,
+   "where": "no_done at 8, chat 3 of 7, 3 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 35,
+   "limit": 34,
+   "where": "no_done at 8, chat 3 of 7, 3 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 38,
+   "where": "no_done at 8, chat 3 of 7, 3 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 33,
+   "limit": 14,
+   "where": "no_done at 8, chat 3 of 7, 3 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 103,
+   "limit": 7,
+   "where": "no_done at 8, chat 3 of 7, 3 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 98,
+   "limit": 9,
+   "where": "outside at 16, chat 4 of 8, 7 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 194,
+   "limit": 9,
+   "where": "outside at 16, chat 4 of 8, 7 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 25,
+   "limit": 21,
+   "where": "outside at 16, chat 4 of 8, 7 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 14,
+   "limit": 35,
+   "where": "outside at 16, chat 4 of 8, 7 at the start, this is chat 3",
+   "changed_at": 13,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 5,
+   "limit": 1,
+   "where": "outside at 16, chat 4 of 8, 7 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 28,
+   "where": "outside at 16, chat 4 of 8, 7 at the start, this is chat 5",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 21,
+   "limit": 38,
+   "where": "outside at 16, chat 4 of 8, 7 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 31,
+   "where": "outside at 16, chat 4 of 8, 7 at the start, this is chat 7",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 6,
+   "limit": 1,
+   "where": "no_done at 29, chat 1 of 3, 2 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 33,
+   "limit": 37,
+   "where": "no_done at 29, chat 1 of 3, 2 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 73,
+   "limit": 5,
+   "where": "no_done at 29, chat 1 of 3, 2 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 22,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 92,
+   "limit": 32,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 333,
+   "limit": 10,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 2",
+   "changed_at": 6,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 306,
+   "limit": 12,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 37,
+   "limit": 33,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 47,
+   "limit": 27,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 5",
+   "changed_at": 11,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 214,
+   "limit": 24,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 37,
+   "limit": 16,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 13,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 17,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 96,
+   "limit": 29,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 28,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 11",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 12,
+   "limit": 34,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 220,
+   "limit": 37,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 167,
+   "limit": 12,
+   "where": "half_body at 1, chat 3 of 15, 6 at the start, this is chat 14",
+   "changed_at": null
+  },
+  {
+   "prompt": 80,
+   "limit": 12,
+   "where": "start at 4, chat 3 of 6, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 81,
+   "limit": 5,
+   "where": "start at 4, chat 3 of 6, 1 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 8,
+   "limit": 14,
+   "where": "start at 4, chat 3 of 6, 1 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 57,
+   "limit": 36,
+   "where": "start at 4, chat 3 of 6, 1 at the start, this is chat 3",
+   "changed_at": 8,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 4,
+   "limit": 39,
+   "where": "start at 4, chat 3 of 6, 1 at the start, this is chat 4",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 2,
+   "limit": 14,
+   "where": "start at 4, chat 3 of 6, 1 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 390,
+   "limit": 19,
+   "where": "half_body at 4, chat 4 of 6, 3 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 35,
+   "where": "half_body at 4, chat 4 of 6, 3 at the start, this is chat 1",
+   "changed_at": 23,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 1,
+   "limit": 20,
+   "where": "half_body at 4, chat 4 of 6, 3 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 1,
+   "where": "half_body at 4, chat 4 of 6, 3 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 73,
+   "limit": 22,
+   "where": "half_body at 4, chat 4 of 6, 3 at the start, this is chat 4",
+   "changed_at": 16,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 36,
+   "limit": 7,
+   "where": "half_body at 4, chat 4 of 6, 3 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 28,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 12,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 44,
+   "limit": 1,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 26,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 226,
+   "limit": 36,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 4",
+   "changed_at": 19,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 5,
+   "limit": 26,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 176,
+   "limit": 25,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 34,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 7",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 10,
+   "limit": 39,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 40,
+   "limit": 32,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 30,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 10",
+   "changed_at": 27,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 6,
+   "limit": 14,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 19,
+   "where": "sent at 23, chat 5 of 13, 5 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 37,
+   "where": "start at 1, chat 5 of 9, 1 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 390,
+   "limit": 15,
+   "where": "start at 1, chat 5 of 9, 1 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 132,
+   "limit": 36,
+   "where": "start at 1, chat 5 of 9, 1 at the start, this is chat 2",
+   "changed_at": 10,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 48,
+   "limit": 34,
+   "where": "start at 1, chat 5 of 9, 1 at the start, this is chat 3",
+   "changed_at": 12,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 29,
+   "limit": 26,
+   "where": "start at 1, chat 5 of 9, 1 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 365,
+   "limit": 6,
+   "where": "start at 1, chat 5 of 9, 1 at the start, this is chat 5",
+   "changed_at": 2,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 4,
+   "limit": 20,
+   "where": "start at 1, chat 5 of 9, 1 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 9,
+   "where": "start at 1, chat 5 of 9, 1 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 8,
+   "limit": 17,
+   "where": "start at 1, chat 5 of 9, 1 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 256,
+   "limit": 38,
+   "where": "half_body at 16, chat 3 of 9, 5 at the start, this is chat 0",
+   "changed_at": 8,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 198,
+   "limit": 7,
+   "where": "half_body at 16, chat 3 of 9, 5 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 122,
+   "limit": 19,
+   "where": "half_body at 16, chat 3 of 9, 5 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 23,
+   "where": "half_body at 16, chat 3 of 9, 5 at the start, this is chat 3",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 198,
+   "limit": 15,
+   "where": "half_body at 16, chat 3 of 9, 5 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 30,
+   "limit": 25,
+   "where": "half_body at 16, chat 3 of 9, 5 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 11,
+   "where": "half_body at 16, chat 3 of 9, 5 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 16,
+   "limit": 2,
+   "where": "half_body at 16, chat 3 of 9, 5 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 8,
+   "where": "half_body at 16, chat 3 of 9, 5 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 151,
+   "limit": 8,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 60,
+   "limit": 12,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 254,
+   "limit": 35,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 38,
+   "limit": 13,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 138,
+   "limit": 21,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 4",
+   "changed_at": 1,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 4,
+   "limit": 23,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 5",
+   "changed_at": 22,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 38,
+   "limit": 26,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 268,
+   "limit": 31,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 7",
+   "changed_at": 4,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 24,
+   "limit": 27,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 5,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 19,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 19,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 26,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 58,
+   "limit": 15,
+   "where": "half_header at 6, chat 2 of 14, 2 at the start, this is chat 13",
+   "changed_at": null
+  },
+  {
+   "prompt": 71,
+   "limit": 28,
+   "where": "sent at 7, chat 10 of 12, 6 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 4,
+   "limit": 22,
+   "where": "sent at 7, chat 10 of 12, 6 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 41,
+   "limit": 10,
+   "where": "sent at 7, chat 10 of 12, 6 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 39,
+   "where": "sent at 7, chat 10 of 12, 6 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 36,
+   "limit": 7,
+   "where": "sent at 7, chat 10 of 12, 6 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 59,
+   "limit": 19,
+   "where": "sent at 7, chat 10 of 12, 6 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 22,
+   "limit": 14,
+   "where": "sent at 7, chat 10 of 12, 6 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 33,
+   "where": "sent at 7, chat 10 of 12, 6 at the start, this is chat 7",
+   "changed_at": 31,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 191,
+   "limit": 17,
+   "where": "sent at 7, chat 10 of 12, 6 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 3,
+   "where": "sent at 7, chat 10 of 12, 6 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 22,
+   "where": "sent at 7, chat 10 of 12, 6 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 19,
+   "limit": 22,
+   "where": "sent at 7, chat 10 of 12, 6 at the start, this is chat 11",
+   "changed_at": 14,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 41,
+   "limit": 38,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 23,
+   "limit": 35,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 28,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 2",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 37,
+   "limit": 4,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 24,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 6,
+   "limit": 15,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 269,
+   "limit": 2,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 25,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 32,
+   "limit": 1,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 42,
+   "limit": 37,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 4,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 28,
+   "limit": 17,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 103,
+   "limit": 35,
+   "where": "sent at 3, chat 10 of 13, 10 at the start, this is chat 12",
+   "changed_at": 28,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 29,
+   "limit": 7,
+   "where": "half_header at 16, chat 6 of 8, 5 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 36,
+   "limit": 39,
+   "where": "half_header at 16, chat 6 of 8, 5 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 30,
+   "where": "half_header at 16, chat 6 of 8, 5 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 15,
+   "limit": 34,
+   "where": "half_header at 16, chat 6 of 8, 5 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 67,
+   "limit": 14,
+   "where": "half_header at 16, chat 6 of 8, 5 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 36,
+   "where": "half_header at 16, chat 6 of 8, 5 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 75,
+   "limit": 39,
+   "where": "half_header at 16, chat 6 of 8, 5 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 37,
+   "where": "half_header at 16, chat 6 of 8, 5 at the start, this is chat 7",
+   "changed_at": 31,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 132,
+   "limit": 7,
+   "where": "sent at 6, chat 0 of 9, 5 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 79,
+   "limit": 28,
+   "where": "sent at 6, chat 0 of 9, 5 at the start, this is chat 1",
+   "changed_at": 8,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 7,
+   "limit": 7,
+   "where": "sent at 6, chat 0 of 9, 5 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 34,
+   "limit": 36,
+   "where": "sent at 6, chat 0 of 9, 5 at the start, this is chat 3",
+   "changed_at": 11,
+   "top2_gap": 0.0625
+  },
+  {
+   "prompt": 6,
+   "limit": 2,
+   "where": "sent at 6, chat 0 of 9, 5 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 8,
+   "where": "sent at 6, chat 0 of 9, 5 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 18,
+   "where": "sent at 6, chat 0 of 9, 5 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 47,
+   "limit": 13,
+   "where": "sent at 6, chat 0 of 9, 5 at the start, this is chat 7",
+   "changed_at": 4,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 137,
+   "limit": 20,
+   "where": "sent at 6, chat 0 of 9, 5 at the start, this is chat 8",
+   "changed_at": null
+  },
+  {
+   "prompt": 127,
+   "limit": 23,
+   "where": "sent at 12, chat 0 of 5, 3 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 88,
+   "limit": 12,
+   "where": "sent at 12, chat 0 of 5, 3 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 117,
+   "limit": 31,
+   "where": "sent at 12, chat 0 of 5, 3 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 36,
+   "where": "sent at 12, chat 0 of 5, 3 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 22,
+   "where": "sent at 12, chat 0 of 5, 3 at the start, this is chat 4",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 166,
+   "limit": 21,
+   "where": "unsent at 28, chat 1 of 2, 2 at the start, this is chat 0",
+   "changed_at": 4,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 3,
+   "limit": 29,
+   "where": "unsent at 28, chat 1 of 2, 2 at the start, this is chat 1",
+   "changed_at": 18,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 27,
+   "limit": 15,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 0",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 29,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 1",
+   "changed_at": null
+  },
+  {
+   "prompt": 333,
+   "limit": 2,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 2",
+   "changed_at": null
+  },
+  {
+   "prompt": 2,
+   "limit": 14,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 3",
+   "changed_at": null
+  },
+  {
+   "prompt": 13,
+   "limit": 26,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 4",
+   "changed_at": null
+  },
+  {
+   "prompt": 3,
+   "limit": 9,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 5",
+   "changed_at": null
+  },
+  {
+   "prompt": 5,
+   "limit": 28,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 6",
+   "changed_at": null
+  },
+  {
+   "prompt": 42,
+   "limit": 22,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 7",
+   "changed_at": null
+  },
+  {
+   "prompt": 248,
+   "limit": 22,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 8",
+   "changed_at": 2,
+   "top2_gap": 0.125
+  },
+  {
+   "prompt": 39,
+   "limit": 16,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 9",
+   "changed_at": null
+  },
+  {
+   "prompt": 19,
+   "limit": 25,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 10",
+   "changed_at": null
+  },
+  {
+   "prompt": 237,
+   "limit": 13,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 11",
+   "changed_at": null
+  },
+  {
+   "prompt": 1,
+   "limit": 2,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 12",
+   "changed_at": null
+  },
+  {
+   "prompt": 209,
+   "limit": 37,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 13",
+   "changed_at": 25,
+   "top2_gap": 0.0
+  },
+  {
+   "prompt": 41,
+   "limit": 28,
+   "where": "unsent at 8, chat 7 of 15, 3 at the start, this is chat 14",
+   "changed_at": 1,
+   "top2_gap": 0.125
+  }
+ ],
+ "chats": 16,
+ "seconds": 786.7,
+ "sigkills": 100,
+ "other_exits": 0,
+ "changed": 204,
+ "wrong": 0,
+ "smallest_gap": 0.0,
+ "complete": true
+}

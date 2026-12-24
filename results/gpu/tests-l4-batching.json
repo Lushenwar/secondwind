@@ -1,0 +1,7 @@
+{
+ "step": "tests",
+ "gpu_request": "L4",
+ "arguments": "-m real_weights",
+ "exit_code": 0,
+ "container_s": 218.73312498599998
+}

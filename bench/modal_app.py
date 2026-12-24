@@ -5,6 +5,8 @@
     modal run bench/modal_app.py --step tests
     modal run bench/modal_app.py --step gpu_kills --name kills-backup-1 --args "--mode backup --kills 100"
     modal run bench/modal_app.py --step benchmark --name l4-fp32-1 --args "--repeats 7 --lengths 60 250"
+    modal run bench/modal_app.py --step detect --args "--dtype bfloat16"
+    modal run bench/modal_app.py --step many_chats --name many-bf16-1 --args "--dtype bfloat16 --repeats 10 --seed 1"
 
 SECONDWIND_GPU picks the hardware (default L4, for example L4:2 or A100-40GB).
 Limits: one container at a time, 30 minutes, no retries, nothing deployed or kept running.
@@ -88,11 +90,11 @@ def main(step: str, name: str = "", size: str = "0.5B", args: str = ""):
         result = prepare.remote(size)
     elif step == "tests":
         result = gpu.remote(["-m", "pytest", "-v", "-rP", "--tb=short", *args.split()], size)
-    elif step in ("check_shared", "gpu_kills", "hf_match", "benchmark"):
+    elif step in ("check_shared", "detect", "gpu_kills", "hf_match", "benchmark", "many_chats"):
         result = gpu.remote([f"bench/{step}.py", "--device", "cuda", "--size", size, "--commit", commit,
                              "--output", "OUTPUT", *args.split()], size)
     else:
-        raise SystemExit("--step must be prepare, check_shared, tests, gpu_kills, hf_match or benchmark")
+        raise SystemExit("--step must be prepare, check_shared, detect, tests, gpu_kills, hf_match, benchmark or many_chats")
     result = {"step": step, "gpu_request": None if step == "prepare" else GPU, "arguments": args, **result}
     output = root / "results" / "gpu" / f"{name or step}.json"
     output.parent.mkdir(parents=True, exist_ok=True)

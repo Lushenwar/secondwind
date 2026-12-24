@@ -1,6 +1,8 @@
 """Pieces shared by the bench scripts."""
 import json
+import os
 import platform
+import random
 import subprocess
 import sys
 from pathlib import Path
@@ -45,7 +47,7 @@ def describe(args):
     return {"model": f"Qwen2.5-{args.size}", "dtype": args.dtype,
             "device": torch.cuda.get_device_name(0) if cuda else f"{platform.machine()} CPU",
             "gpus": torch.cuda.device_count() if cuda else 0, "python": platform.python_version(),
-            "torch": torch.__version__, "cuda": torch.version.cuda, "driver": driver, "commit": commit}
+            "container": os.environ.get("MODAL_TASK_ID"), "torch": torch.__version__, "cuda": torch.version.cuda, "driver": driver, "commit": commit}
 
 
 def save(result, output):
@@ -53,6 +55,42 @@ def save(result, output):
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(result, indent=1), encoding="utf-8")
+
+
+def gpu_memory():
+    """Used MB of the first GPU, over all processes. PyTorch only counts its own process."""
+    answer = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits", "--id=0"],
+                            capture_output=True, text=True).stdout.split()
+    return int(answer[0]) if answer else None
+
+
+@torch.inference_mode()
+def replay(model, prompt, tokens):
+    """Run a finished reply through the model in one pass, to check every token at once.
+
+    Returns [(how far the token is below the best one, gap between the two best), ...]. In a greedy
+    reply the first number is 0, or tiny where two tokens were almost tied. After a lost or repeated
+    token it is not.
+    """
+    weight = model.model.embed_tokens.weight
+    ids = torch.tensor([[*prompt, *tokens[:-1]]], device=weight.device)
+    logits = torch.nn.functional.linear(model.model(ids)[0, len(prompt) - 1:], weight).float()
+    best = logits.topk(2).values
+    chosen = logits.gather(1, torch.tensor(tokens, device=weight.device)[:, None])[:, 0]
+    return list(zip((best[:, 0] - chosen).tolist(), (best[:, 0] - best[:, 1]).tolist()))
+
+
+def long_text(tokenizer_file):
+    """About 100,000 tokens of English that never repeats: the language reference that comes with Python."""
+    from pydoc_data.topics import topics
+    from tokenizers import Tokenizer
+    return Tokenizer.from_file(str(tokenizer_file)).encode("\n\n".join(topics[name] for name in sorted(topics))).ids
+
+
+def cut(text, length, *seed):
+    """A piece of the text, from a place that depends only on the seed."""
+    start = random.Random(repr(seed)).randrange(len(text) - length)
+    return text[start:start + length]
 
 
 def fixture_cases():

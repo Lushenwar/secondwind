@@ -6,6 +6,8 @@ import torch
 
 from secondwind.backup import Layout, Segment, make_metadata
 
+CHECK_AT_ONCE = 2048  # positions
+
 
 @lru_cache
 def _factors(count, device):
@@ -16,13 +18,18 @@ def _factors(count, device):
 def checksums(records, tokens, start):
     """One 64-bit sum per position over its KV bytes, its index and its token, on the records' device.
 
-    Index and token are included so a valid record in the wrong place is caught. This
-    finds accidents, such as a torn copy. It is no protection against a forger.
+    `start` is the first index, or a tensor with every index. Index and token are included so
+    a valid record in the wrong place is caught. This finds accidents, such as a torn copy.
+    It is no protection against a forger.
     """
+    device = records.device
     words = records.flatten(1).view(torch.int64)
-    factors = _factors(words.shape[1] + 2, records.device)
-    positions = torch.arange(start + 1, start + 1 + len(records), device=records.device)
-    return ((words * factors[2:]).sum(1) + positions * factors[0] + tokens.to(records.device) * factors[1]).cpu()
+    factors = _factors(words.shape[1] + 2, device)
+    if not isinstance(start, torch.Tensor):
+        start = torch.arange(start, start + len(records))
+    # In parts, because the products take as much memory as the records. Small parts cost time.
+    sums = torch.cat([(part * factors[2:]).sum(1) for part in words.split(CHECK_AT_ONCE)])
+    return (sums + (start.to(device) + 1) * factors[0] + tokens.to(device) * factors[1]).cpu()
 
 
 class KVBackup:
@@ -37,6 +44,7 @@ class KVBackup:
         # track=False: with tracking, this process would register the segment as its own
         # to clean up, although only the backup process may remove it.
         self.segment = Segment(SharedMemory(name, track=False))
+        self.request_id = request_id
         self.capacity = capacity
         self.tokens = self.checksums = self.records = self.pinned = None
         try:
@@ -71,6 +79,10 @@ class KVBackup:
         The last token is never restored: it must run through the model to give the next one.
         Raises ValueError, leaving the cache empty, if anything does not check out.
         """
+        # The last writer will never run again, but its GPU may still be finishing a copy into this segment.
+        # Such a copy only reaches positions from the old committed length on. Those are not restored here,
+        # and one that lands on what this worker saves later no longer fits its checksum, which is taken
+        # from the source. That costs the backup at the next crash, never a wrong token.
         committed = self.segment.committed
         if not 0 <= committed <= self.capacity:
             raise ValueError(f"impossible backup length {committed}")
@@ -91,18 +103,21 @@ class KVBackup:
 
     def save(self, token_ids, cache):
         """Append the positions the cache has gained. Data first, length last."""
+        # cache.records packs all layers into one block first, so a GPU needs one transfer.
         start, end = self.segment.committed, cache.length
-        self.write(token_ids, cache, start, end)
+        self.write(token_ids, cache.records(start, end), start, end)
         self.publish(end)
 
-    def write(self, token_ids, cache, start, end):
-        # cache.records packs all layers into one block first, so a GPU needs one transfer.
-        records = cache.records(start, end)
-        self.records[start:end].copy_(records)
-        self.tokens[start:end] = torch.tensor(token_ids[start:end])
+    def write(self, token_ids, records, start, end):
+        """Copy the data and its checksums. If `records` already has a `checksums` attribute, it is used."""
         if end - start == 1:
-            records = self.records[start:end]  # For one position a GPU would only add latency.
-        self.checksums[start:end] = checksums(records, self.tokens[start:end], start)
+            records = records.cpu()  # For one position a GPU would only add latency.
+        tokens = torch.tensor(token_ids[start:end])
+        self.records[start:end].copy_(records)
+        self.tokens[start:end] = tokens
+        # Taken from the source, not from the segment, so that a disturbed copy is caught as well.
+        sums = getattr(records, "checksums", None)
+        self.checksums[start:end] = checksums(records, tokens, start) if sums is None else sums
 
     def publish(self, count):
         self.segment.committed = count
@@ -114,6 +129,49 @@ class KVBackup:
             torch.cuda.cudart().cudaHostUnregister(self.pinned)
             self.pinned = None
         self.segment.close()
+
+
+def newest_records(saves):
+    """Bring the newest record of every chat to the CPU in one transfer. Return {index in saves: record}.
+
+    Chats that need more than their newest position are left out, as are rows without a shared
+    engine, and everyone if there is no memory for the transfer. They are saved one by one.
+    """
+    joint = [index for index, (backup, _, row) in enumerate(saves)
+             if hasattr(row, "engine") and backup.segment.committed == row.length - 1]
+    if len(joint) < 2:
+        return {}
+    rows = [saves[index][2] for index in joint]
+    try:
+        block = rows[0].engine.last_records(rows).cpu()
+    except torch.OutOfMemoryError:
+        return {}
+    positions = [row.length - 1 for row in rows]
+    tokens = [saves[index][1][position] for index, position in zip(joint, positions)]
+    records = block.split(1)
+    for record, sums in zip(records, checksums(block, torch.tensor(tokens), torch.tensor(positions)).split(1)):
+        record.checksums = sums
+    return dict(zip(joint, records))
+
+
+def save_all(saves):
+    """Save [(backup, token IDs, row), ...] after one pass and return whether each one worked.
+
+    Each chat is written and then published on its own, so a kill in between leaves every
+    segment valid. Running out of GPU memory costs a chat its backup, never its reply.
+    """
+    newest, saved = newest_records(saves), []
+    for index, (backup, token_ids, row) in enumerate(saves):
+        try:
+            if index in newest:
+                backup.write(token_ids, newest[index], row.length - 1, row.length)
+                backup.publish(row.length)
+            else:
+                backup.save(token_ids, row)
+            saved.append(True)
+        except torch.OutOfMemoryError:
+            saved.append(False)
+    return saved
 
 
 def open_backup(request, spec, token_ids, cache):

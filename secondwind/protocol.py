@@ -1,9 +1,15 @@
 """Messages between the router and its workers, and the router's token log."""
 from typing import NamedTuple
 
+MAX_CHATS = 16  # chats one worker serves at the same time
+KV_POSITIONS = MAX_CHATS * 16384  # chats x longest chat: what one worker's KV cache may grow to
+
 
 class Request(NamedTuple):
-    """Router to worker: write the rest of a reply. `logged` is what the user already has."""
+    """Router to worker: write the rest of a reply. `logged` is what the user already has.
+
+    It may be sent while the worker writes other chats. The worker starts chats in the order they arrive.
+    """
     request_id: str
     attempt: int
     prompt_ids: list
@@ -11,6 +17,15 @@ class Request(NamedTuple):
     max_new_tokens: int
     stop_id: int | None
     backup: str | None = None  # name of the chat's KV backup
+
+
+class Cancel(NamedTuple):
+    """Router to worker: nobody reads this chat any more. Drop it without an answer.
+
+    Unknown or finished chats are ignored: the reply may have ended while this was on its way.
+    """
+    request_id: str
+    attempt: int
 
 
 class Ready(NamedTuple):
@@ -42,7 +57,7 @@ class Done(NamedTuple):
 
 
 class Failed(NamedTuple):
-    """The request itself is bad (for example, too long). The worker is still healthy."""
+    """The request itself is bad (for example, too long). The worker and its other chats go on."""
     request_id: str
     attempt: int
     reason: str
@@ -64,6 +79,11 @@ class Reply:
         self.attempt += 1
         return Request(self.request_id, self.attempt, self.prompt_ids, list(self.tokens),
                        self.max_new_tokens, self.stop_id, backup)
+
+    @property
+    def capacity(self):
+        """KV positions the whole chat needs. The last token is never processed."""
+        return len(self.prompt_ids) + self.max_new_tokens - 1
 
     def is_current(self, message):
         return message.request_id == self.request_id and message.attempt == self.attempt
