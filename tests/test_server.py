@@ -13,11 +13,14 @@ import json
 import os
 import signal
 import socket
+import subprocess
+import sys
 import threading
 import time
 from functools import lru_cache
 from multiprocessing import active_children
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 import openai
@@ -1184,3 +1187,34 @@ def test_real_model_survives_kill_9_in_the_middle_of_a_stream(real_model, plans,
         assert call.chunks()[-1]["usage"] == {"prompt_tokens": len(prompt), "completion_tokens": NEW_TOKENS,
                                               "total_tokens": len(prompt) + NEW_TOKENS}
         assert len(router.deaths) == 1 and router.deaths[0].recoveries[0].restored
+
+
+@pytest.mark.real_weights
+@pytest.mark.parametrize("stop", [signal.SIGTERM, signal.SIGINT])
+def test_the_command_serves_survives_kill_9_and_stops(stop):
+    command = [sys.executable, "-u", "-m", "secondwind.server", "--port", "0"]
+    with subprocess.Popen(command, stdout=subprocess.PIPE, text=True, cwd=Path(__file__).parent.parent) as process:
+        try:
+            url = next(line.split()[-1] for line in process.stdout if line.startswith("serving"))
+            active = next(int(line.split()[-1]) for line in process.stdout if "kill -9" in line)
+            server = SimpleNamespace(url=url)
+            assert health(server)["active_pid"] == active
+            body = {"model": "Qwen2.5-0.5B", "messages": [{"role": "user", "content": "Why is the sky blue?"}],
+                    "max_tokens": NEW_TOKENS}
+            call = Call(server, {**body, **STREAM})
+            until(lambda: len(call.events) > 10, "some text", 5 * PATIENCE)
+            os.kill(active, signal.SIGKILL)
+            call.join(5 * PATIENCE)
+            assert call.ended and call.events[-1] == b"data: [DONE]\n\n"
+            again = Call(server, body)
+            again.join(5 * PATIENCE)
+            assert json.loads(again.body)["choices"][0]["message"]["content"] == call.text
+            news = [next(process.stdout) for _ in range(3)]
+            assert any(f"worker {active} died" in line for line in news) and any("takes over" in line for line in news)
+            family = Path(f"/proc/{process.pid}/task/{process.pid}/children").read_text().split()
+            assert len(family) >= 3  # two workers and the owner of the backups
+            process.send_signal(stop)
+            assert process.wait(PATIENCE) == 0
+            until(lambda: not any(Path("/proc", pid).exists() for pid in family), "the end of all its processes")
+        finally:
+            process.kill()

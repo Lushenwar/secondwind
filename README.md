@@ -68,6 +68,43 @@ Run the tests:
 .venv/bin/python -m pytest                         # everything, with the real model
 ```
 
+## HTTP API
+
+A server with the chat completions API of OpenAI, streaming or not:
+
+```bash
+.venv/bin/python -m secondwind.server --port 8000
+```
+
+Ask for a story in one terminal:
+
+```bash
+curl -N localhost:8000/v1/chat/completions -H 'Content-Type: application/json' -d '{
+  "model": "Qwen2.5-0.5B", "stream": true, "max_tokens": 120,
+  "messages": [{"role": "user", "content": "Tell me a story about a lighthouse."}]}'
+```
+
+and kill the worker that writes it in another:
+
+```bash
+kill -9 $(curl -s localhost:8000/health | grep -oP '"active_pid": \K[0-9]+')
+```
+
+The text pauses and goes on over the same connection. It ends like an uninterrupted one. The official Python client works too:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:8000/v1", api_key="unused")
+for chunk in client.chat.completions.create(model="Qwen2.5-0.5B", stream=True, messages=[{"role": "user", "content": "Hello"}]):
+    print(chunk.choices[0].delta.content or "", end="", flush=True)
+```
+
+- It listens on 127.0.0.1 only and has no login.
+- Replies are always the most likely one. `temperature` may be left out or 0. Options that would change the reply, such as `stop`, `seed` or `tools`, are refused with an error instead of being ignored.
+- Up to 16 chats are written together and more wait, up to 64 in all. A chat ends when its client disconnects.
+- Qwen2.5-0.5B is a small base model, not tuned for chat. Expect simple answers that often run on to the token limit.
+
 ## Results
 
 Two ways to recover are compared: **rereading** each chat in a fast forward pass, and **restoring** its KV backup. Chats of similar length are reread together. All numbers are from GPUs on Modal and are generated from the raw files in [`results/gpu`](results/gpu). [`results/summary.md`](results/summary.md) has every stage, minimum and maximum.
