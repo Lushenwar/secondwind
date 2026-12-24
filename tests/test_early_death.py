@@ -16,15 +16,26 @@ PROMPT, LIMIT = [3, 1, 4, 1, 5], 40
 
 
 def heavy_model():
-    """A model with 400 MB beside it, so that taking the process apart takes far longer than a tiny takeover."""
+    """A model with 400 MB beside it, so that taking the process apart takes a while."""
     model = make_varied_model()
     model.ballast = bytearray(b"x") * (400 << 20)
     return model
 
 
-def test_chats_go_on_before_the_dead_worker_is_gone():
-    seen = []
-    with Router(heavy_model, target=faulty_serve, backup=True, notify=lambda message: seen.append((message, time.monotonic()))) as router:
+PIPE_STAYS_OPEN = 30.0  # seconds from the worker's start, so far longer than loading the tiny model takes
+
+
+def serve_with_a_pipe_that_outlives_us(*arguments):
+    """A child keeps the worker's end of the pipe open, like a kernel that takes very long to clean up."""
+    if os.fork() == 0:
+        time.sleep(PIPE_STAYS_OPEN)
+        os._exit(0)
+    faulty_serve(*arguments)
+
+
+def test_chats_go_on_before_the_pipe_of_the_dead_worker_closes():
+    """Without the lock, nothing would tell the router of the death until the pipe closes."""
+    with Router(make_varied_model, target=serve_with_a_pipe_that_outlives_us, backup=True) as router:
         router.wait_ready()
         names = [fault((1, "sent", 12)), fault(), fault()]
         chats = [router.submit([*PROMPT, n], LIMIT, request_id=name) for n, name in enumerate(names)]
@@ -34,10 +45,8 @@ def test_chats_go_on_before_the_dead_worker_is_gone():
             assert chat.tokens == run(make_varied_model(), [*PROMPT, n], LIMIT)[0]
         router.wait_ready()
         death, = router.deaths
-        assert death.exitcode == -signal.SIGKILL
-        gone_at = next(at for message, at in seen if "died" in message)
-        assert all(one.resumed_at < gone_at for one in death.recoveries)
-        assert router._dying == []
+        assert death.exitcode == -signal.SIGKILL and router._dying == []
+        assert len(death.recoveries) == 3 and all(one.pause < 2 for one in death.recoveries)
 
 
 def test_closing_while_a_worker_is_dying_reaps_it():
