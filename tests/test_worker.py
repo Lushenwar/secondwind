@@ -182,5 +182,7 @@ def test_an_unknown_token_id_never_reaches_the_model(monkeypatch):
     worker = Worker(model, None, None, SimpleNamespace(send=sent.append))
     worker.chats = [Chat(request("large", [1, len(model.model.embed_tokens.weight)], 5)), Chat(request("negative", [-1], 5))]
     worker.start_chats()
+    worker.step(worker.next_prompts())
+    worker.step([chat for chat in worker.chats])
     assert [message.request_id for message in sent if isinstance(message, Failed) and "token ID" in message.reason] == ["large", "negative"]
     assert not seen and not worker.chats

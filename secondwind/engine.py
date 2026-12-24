@@ -168,7 +168,10 @@ class Engine:
             raise ValueError("Expected nonempty token IDs for at least one row")
         if len({id(row) for row, _ in batch}) < len(batch):
             raise ValueError("Each row may appear only once")
+        vocabulary = len(self.model.model.embed_tokens.weight)
         for row, ids in batch:
+            if min(ids) < 0 or max(ids) >= vocabulary:
+                raise ValueError("Unknown token ID")  # On a GPU, looking it up would break the whole process.
             if row.engine is not self:
                 raise ValueError("Not an open row")
             if row.length + len(ids) > row.capacity:

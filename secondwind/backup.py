@@ -26,6 +26,7 @@ from typing import NamedTuple
 
 MAGIC = b"SWKV0003"  # Since 3, the owner holds a lock on the file for as long as the segment is in use.
 HEADER = 4096
+FREE_TIMEOUT = 0.5  # seconds
 REPLY_TIMEOUT = 5
 SHM = Path("/dev/shm")
 PREFIX = "secondwind-"
@@ -239,10 +240,12 @@ class BackupProcess:
             return False
         return bool(self._unread) or not self._events.poll(0)
 
-    def post(self, request):
-        """Send without waiting for the answer. Raise OSError if the owner is dead."""
-        self._commands.send(request)
+    def free(self, name):
+        """Give a segment back. An owner that hangs is not waited for: the other chats are being written."""
+        self._commands.send(Free(name))
         self._unread += 1
+        if self._unread == 1 and self._events.poll(FREE_TIMEOUT) and not self.alive():
+            raise BrokenPipeError("The backup process is gone")
 
     def call(self, request):
         """Return the owner's answer. Raise OSError if it is dead or does not answer in time."""

@@ -18,7 +18,7 @@ from multiprocessing.connection import wait
 from multiprocessing.reduction import ForkingPickler
 
 from secondwind import heartbeat
-from secondwind.backup import BackupProcess, Free, Open, remove_orphan
+from secondwind.backup import BackupProcess, Open, remove_orphan
 from secondwind.deathwatch import DeathWatch, Inbox, new_lock
 from secondwind.detokenizer import IncrementalDecoder
 from secondwind.protocol import KV_POSITIONS, MAX_CHATS, Cancel, Done, Failed, Ready, Reply, Started, Token
@@ -622,7 +622,7 @@ class Router:
     def _free_backup(self, chat):
         if chat.backup is not None:
             try:
-                self._backup.post(Free(chat.backup))  # Nobody waits for it: the other chats are being written.
+                self._backup.free(chat.backup)
             except OSError:
                 self._replace_backup()
             chat.backup = None

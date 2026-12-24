@@ -134,8 +134,6 @@ class Worker:
             budget -= len(chat.token_ids)
             try:
                 chat.row = self.engine.open(len(chat.request.prompt_ids) + chat.request.max_new_tokens - 1)
-                if not 0 <= min(chat.token_ids) <= max(chat.token_ids) < len(self.engine.model.model.embed_tokens.weight):
-                    raise ValueError("Unknown token ID")  # On a GPU, looking it up would break the whole process.
             except Exception as error:
                 if self.memory_may_come([chat], error):
                     break
