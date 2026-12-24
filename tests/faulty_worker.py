@@ -201,11 +201,11 @@ class Faults:
         self.events.send(message)
 
 
-def faulty_serve(load, commands, events, heartbeat):
+def faulty_serve(load, commands, events, heartbeat, *more):
     faults = Faults(commands, events)
 
     def load_and_hook():
         model = load()
         model.model.layers[1].register_forward_pre_hook(faults.during_forward)
         return model
-    serve(load_and_hook, faults, faults, heartbeat)
+    serve(load_and_hook, faults, faults, heartbeat, *more)

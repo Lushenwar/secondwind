@@ -94,9 +94,10 @@ def crash_trial(router, prompts, mode):
             killed_at.append(time.monotonic())
 
     tokens, _, _, names = write(router, prompts, mode, CRASH_TOKENS, on_token)
+    router.wait_ready()
     death, = router.deaths  # Exactly one worker may have died.
     recoveries = {recovery.request_id: recovery for recovery in death.recoveries}
-    if set(recoveries) != set(names):
+    if death.exitcode != -signal.SIGKILL or set(recoveries) != set(names):
         raise SystemExit(f"{len(recoveries)} of {len(names)} chats were interrupted: {death}")
     rows = []
     for n, name in enumerate(names):
@@ -114,7 +115,9 @@ def crash_trial(router, prompts, mode):
 
 def memory_trial(router, prompts, mode, count, idle_mb):
     """Read what a group of chats takes while all of them are being written."""
-    row = {"chats": len(prompts), "mode": mode, "gpu_idle_mb": idle_mb}
+    longest = max(map(len, prompts)) + count - 1
+    row = {"chats": len(prompts), "mode": mode, "gpu_idle_mb": idle_mb,  # The pool has a row per chat, as long as the longest.
+           "pool_mb_needed": router.workers[0].spec["record_bytes"] * len(prompts) * longest / 1e6}
 
     def on_token(tokens):
         if "backup_mb" not in row and min(map(len, tokens)) >= 1:
