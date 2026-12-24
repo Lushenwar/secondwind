@@ -3,10 +3,11 @@ import multiprocessing
 
 import pytest
 
+import secondwind.worker
 from resume_check import run
 from secondwind import heartbeat
 from secondwind.protocol import Cancel, Done, Failed, Ready, Request, Started, Token
-from secondwind.worker import serve
+from secondwind.worker import Chat, Worker, serve, warm_up
 from tiny import make_varied_model
 
 
@@ -99,3 +100,39 @@ def test_cancel_and_failure_touch_only_their_own_chat(worker, model):
     assert replies["good"] == run(model, [5, 6], 80)[0]
     assert isinstance(ends["too long"], Failed) and "context length" in ends["too long"].reason
     assert len(replies["unwanted"]) < 120 and "unwanted" not in ends
+
+
+def prompt_passes(model, lengths):
+    """Prompt lengths of each pass, for chats that arrive together in this order."""
+    worker, passes = Worker(model, None, None, None), []
+    for n, length in enumerate(lengths):
+        chat = Chat(request(f"c{n}", [1] * length, 2))
+        chat.row = worker.engine.open(length + 1)
+        worker.chats.append(chat)
+    while prompts := worker.next_prompts():
+        passes.append([len(chat.pending) for chat in prompts])
+        worker.engine.forward([(chat.row, chat.pending) for chat in prompts])
+        for chat in prompts:
+            chat.token_ids.append(0)
+    return passes
+
+
+def test_prompts_of_similar_length_share_a_pass(model, monkeypatch):
+    assert prompt_passes(model, [10, 12, 15, 20]) == [[10, 12, 15, 20]]
+    assert prompt_passes(model, [5, 6, 100, 90]) == [[5, 6], [100, 90]]  # The short ones do not wait for the long ones.
+    assert prompt_passes(model, [100, 5, 6, 90]) == [[100], [5, 6], [90]]  # Nobody is overtaken.
+    monkeypatch.setattr(secondwind.worker, "PASS_TOKENS", 40)
+    assert prompt_passes(model, [10, 12, 15, 90]) == [[10, 12], [15], [90]]  # A chat alone is always tried.
+
+
+def test_warm_up_runs_batched_passes_and_leaves_nothing(model, monkeypatch):
+    batches, engines, original = [], [], secondwind.worker.Engine.compute
+
+    def compute(engine, batch):
+        engines.append(engine)
+        batches.append([(row.length, len(ids)) for row, ids in batch])
+        return original(engine, batch)
+    monkeypatch.setattr(secondwind.worker.Engine, "compute", compute)
+    warm_up(model, model.cache_spec())
+    assert batches == [[(0, 8), (0, 8)], [(8, 1), (4, 1)]]
+    assert engines[0].pool_bytes == 0
