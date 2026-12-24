@@ -7,11 +7,14 @@
 length; several are dealt out in turn, so `250 1000 4000` is a mix. All trials, both modes and all
 numbers of chats, run in one random order on the same router.
 
-A crash trial waits until every chat has at least 8 tokens and SIGKILLs the worker. A chat's pause runs
-from its last token before the crash to its first one after it:
+A crash trial waits until every chat has at least 8 tokens and SIGKILLs the worker, so the kill always
+comes just after a token of the last chat to get there. A chat's pause runs from its last token before
+the crash to its first one after it:
   detect   its last token -> the router knows that the worker is dead
-  recover  -> the next worker has loaded the chat's backup, or starts on it without one
-  first    -> the chat's first new token
+  recover  -> the next worker has loaded the chat's backup, or without one has made room for the chat
+  first    -> the chat's first new token. This includes waiting for passes and backups of other chats
+A chat that goes on early can stop again while others are still being read or loaded. So the longest
+silence from the crash to the end of the reply is recorded too, and so is the time of every token.
 A speed trial writes the same chats without a crash. Memory is read once per kind in a run of its own,
 because asking the GPU driver takes long enough to disturb a measurement.
 
@@ -19,6 +22,8 @@ Replies are compared twice, because in bf16 rounding can turn a near-tie either 
   batching  a chat among others, no crash, against the same chat alone
   recovery  a chat that went through a crash, against the same group of chats without one
   repeat    one uninterrupted group against another. This is how much differs without any cause.
+All three look at the same number of tokens. Every --seed has its own prompts, cut from a text that does
+not repeat itself: with a repeating prompt, a reply can survive a damaged cache.
 Every changed reply is run through the model once more. If a token is further below the best one than
 --near-tie, or if any reply has the wrong number of tokens, the run fails.
 
@@ -36,10 +41,10 @@ from pathlib import Path
 
 import torch
 
-from common import add_common_arguments, describe, fixture_cases, gpu_memory, replay, save, weights_dir
+from common import add_common_arguments, describe, cut, fixture_cases, gpu_memory, long_text, replay, save, weights_dir
 from secondwind.cpu import configure_cpu
 from secondwind.router import Router
-from secondwind.weights import checksum, load_model, weight_files
+from secondwind.weights import checksum, load_model, model_dir, weight_files
 
 KILL_AFTER = 8
 CRASH_TOKENS = 40  # Long enough that no chat is done before the slowest one has its 8 tokens.
@@ -47,7 +52,7 @@ MODES = {"reread": False, "backup": True}
 
 
 def make_prompt(length, chat):
-    """Fixture text of the right length, beginning somewhere else for each chat."""
+    """Fixture text of the right length, beginning somewhere else for each chat. For the tiny model."""
     text = [token for case in fixture_cases() for token in case["prompt_ids"]]
     start = 37 * chat % len(text)
     return (text[start:] + text * (length // len(text) + 1))[:length - KILL_AFTER]
@@ -93,7 +98,7 @@ def crash_trial(router, prompts, mode):
             os.kill(router.active_pid, signal.SIGKILL)
             killed_at.append(time.monotonic())
 
-    tokens, _, _, names = write(router, prompts, mode, CRASH_TOKENS, on_token)
+    tokens, times, _, names = write(router, prompts, mode, CRASH_TOKENS, on_token)
     router.wait_ready()
     death, = router.deaths  # Exactly one worker may have died.
     recoveries = {recovery.request_id: recovery for recovery in death.recoveries}
@@ -105,7 +110,10 @@ def crash_trial(router, prompts, mode):
         length = len(prompts[n]) + one.logged
         if one.logged < KILL_AFTER or one.reread != (length if mode == "reread" else 1):
             raise SystemExit(f"Chat {n} processed {one.reread} of {length} positions again in {mode} mode: {one}")
+        after = times[n][one.logged - 1:]  # From the last token before the crash on.
         rows.append({"chat": n, "length": length, "pause_ms": 1000 * one.pause,
+                     "longest_gap_ms": 1000 * max(one.pause, *(b - a for a, b in zip(after, after[1:]))),
+                     "logged": one.logged, "times_ms": [round(1000 * (at - killed_at[0]), 1) for at in times[n]],
                      "detect_ms": 1000 * (death.detected_at - one.last_token_at),
                      "recover_ms": 1000 * (one.started_at - death.detected_at),
                      "first_ms": 1000 * (one.resumed_at - one.started_at)})
@@ -148,10 +156,10 @@ class Comparer:
         for n, (tokens, wanted) in enumerate(zip(replies, references)):
             key = f"{kind} {chats} {mode}"
             self.compared[key] = self.compared.get(key, 0) + 1
-            count = min(len(tokens), len(wanted))
+            count = CRASH_TOKENS  # The same for every kind, or their rates could not be compared.
             at = next((i for i in range(count) if tokens[i] != wanted[i]), None)
             if at is not None:
-                self.changes.append({"kind": kind, "chats": chats, "mode": mode, "chat": n, "at": at, "tokens": tokens,
+                self.changes.append({"kind": kind, "chats": chats, "mode": mode, "chat": n, "at": at, "tokens": tokens[:count],
                                      "wanted": wanted[:count]})
 
     def explain(self):
@@ -168,7 +176,8 @@ class Comparer:
 
 
 def summarize(result):
-    lines = ["chats mode    crashes  pause ms: median  worst chat (median)  worst seen   detect recover   first"
+    lines = ["chats mode    crashes  pause ms: median  longest silence (median)  worst "
+             "  detect recover   first"
              "  tokens/s  backup MB   GPU MB"]
     for chats in sorted({row["chats"] for row in result["crashes"]}):
         for mode in MODES:
@@ -176,7 +185,7 @@ def summarize(result):
             if not crashes:
                 continue
             every = [one for row in crashes for one in row["recoveries"]]
-            worst = [max(one["pause_ms"] for one in row["recoveries"]) for row in crashes]
+            worst = [max(one["longest_gap_ms"] for one in row["recoveries"]) for row in crashes]
             stage = [statistics.median(one[key] for one in every) for key in ("pause_ms", "detect_ms", "recover_ms", "first_ms")]
             speeds = [row["tokens_per_s"] for row in result["speeds"] if (row["chats"], row["mode"]) == (chats, mode)
                       and row["tokens_per_s"]]
@@ -197,7 +206,7 @@ def main():
     parser.add_argument("--chats", type=int, nargs="+", default=[1, 4, 8, 16])
     parser.add_argument("--lengths", type=int, nargs="+", default=[1000])
     parser.add_argument("--repeats", type=int, default=5)
-    parser.add_argument("--speed-repeats", type=int, default=2)
+    parser.add_argument("--speed-repeats", type=int, default=5)
     parser.add_argument("--speed-tokens", type=int, default=64)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--minutes", type=float, default=25, help="start no new trial after this time")
@@ -225,9 +234,12 @@ def main():
         path = weights_dir(args)
         checksum(weight_files(path))  # Hash once here, so the workers only read the saved value.
         loads = [partial(load_model, path, device=device, dtype=getattr(torch, args.dtype)) for device in result["devices"]]
-    prompts = [make_prompt(args.lengths[n % len(args.lengths)], n) for n in range(max(args.chats))]
+    lengths = [args.lengths[n % len(args.lengths)] for n in range(max(args.chats))]
     if args.tiny:
-        prompts = [[token % 256 for token in prompt] for prompt in prompts]
+        prompts = [[token % 256 for token in make_prompt(length, n)] for n, length in enumerate(lengths)]
+    else:
+        text = long_text(path / "tokenizer.json" if (path / "tokenizer.json").exists() else model_dir() / "tokenizer.json")
+        prompts = [cut(text, length - KILL_AFTER, args.seed, n) for n, length in enumerate(lengths)]
     comparer = Comparer(loads[0], prompts, near_tie)
     rng = random.Random(args.seed)
     trials = [("crash", *kind) for kind in kinds * args.repeats] + [("speed", *kind) for kind in kinds * args.speed_repeats]

@@ -7,14 +7,14 @@ A language model server that survives `kill -9`. If the process that is writing 
 *Two real runs of `demo.py` on a laptop CPU, drawn from their token logs at real speed and lined up at the kill. The chat is 634 tokens long at that point. Rereading is much slower on a CPU than on a GPU, so the GPU numbers below are different.*
 
 <!-- headline: written by bench/report.py -->
-**With a 16,000-token chat in bf16 on an NVIDIA L4, a crash pauses the reply for 245 ms instead of 812 ms.** Without a backup, the next worker has to reread the whole chat. With one, it loads the model's KV cache, its memory of the chat, and goes on. Both times include noticing the crash.
+**With a 16,000-token chat in bf16 on an NVIDIA L4, a crash pauses the reply for 245 ms instead of 812 ms.** Without a backup, the next worker has to reread the whole chat. With one, it loads the model's KV cache, its memory of the chat, and goes on. This is one chat alone on the worker.
 
-**The backup also keeps the reply the same.** After random kills in bf16, rereading changed 9 of 100 replies. The backup changed 0 of 100. bf16 numbers are coarse, and rereading does the same sums in one big batch instead of token by token, so the last digits round differently. When two next tokens are almost tied, that can pick the other one, and the rest of the reply follows it. The backup puts back the exact bytes, so nothing is rounded again.
+**The backup also keeps the reply the same.** After random kills of one chat in bf16, rereading changed 9 of 100 replies. The backup changed 0 of 100. bf16 numbers are coarse, and rereading does the same sums in one big batch instead of token by token, so the last digits round differently. When two next tokens are almost tied, that can pick the other one, and the rest of the reply follows it. The backup puts back the exact bytes, so nothing is rounded again. With many chats, being written together changes the rounding too, crash or no crash.
 
 **What it does not do:**
 
-- It does not help short chats. Up to 2,000 tokens in bf16, both ways take about the same time.
-- It is not a fast server. It generates only about 35 tokens per second on the L4.
+- It does not clearly help one short chat, up to 2,000 tokens in bf16.
+- It is not a fast server. One chat gets only about 35 tokens per second on the L4.
 <!-- end of headline -->
 
 It runs Qwen2.5 with a model and KV cache written from scratch in PyTorch. The tests kill real processes with SIGKILL and compare every reply, token by token, with one that was never interrupted.
@@ -72,7 +72,7 @@ The benchmark ran before the heartbeats were added. A shorter run with them (`sm
 <!-- results: written by bench/report.py -->
 ![Pause after a crash against chat length](results/main.svg)
 
-Median pause in milliseconds, Qwen2.5-0.5B on one NVIDIA L4, 20 crashes per number. bf16 is how the model is stored and normally run. fp32 is slower and more exact:
+Median pause in milliseconds with one chat, Qwen2.5-0.5B on one NVIDIA L4, 20 crashes per number. bf16 is how the model is stored and normally run. fp32 is slower and more exact:
 
 | tokens in the chat | bf16, reread | bf16, backup | fp32, reread | fp32, backup |
 |---:|---:|---:|---:|---:|
@@ -93,30 +93,30 @@ Median pause in milliseconds, Qwen2.5-0.5B on one NVIDIA L4, 20 crashes per numb
 
 ### Random kills
 
-Workers were killed with SIGKILL at random moments, half-sent messages and half-made copies included. A reply counts as changed if any token differs from the uninterrupted one. No reply lost or repeated a token.
+Workers with one chat were killed with SIGKILL at random moments, half-sent messages and half-made copies included. A reply counts as changed if any token differs from the uninterrupted one. No reply lost or repeated a token.
 
-| dtype | recovery | SIGKILLs | replies changed | gap between the two best logits there |
-|---|---|---:|---:|---:|
-| fp32 | reread | 200 | 0 | - |
-| fp32 | backup | 200 | 0 | - |
-| bf16 | reread | 100 | 9 | 0 to 0.125 |
-| bf16 | backup | 100 | 0 | - |
+| dtype | recovery | SIGKILLs | replies | replies changed | gap between the two best logits there |
+|---|---|---:|---:|---:|---:|
+| fp32 | reread | 200 | 200 | 0 | - |
+| fp32 | backup | 200 | 200 | 0 | - |
+| bf16 | reread | 100 | 100 | 9 | 0 to 0.125 |
+| bf16 | backup | 100 | 100 | 0 | - |
 
 ### Where the backup wins
 
-"Clearly wins" means that at this length and every longer one, the slowest backup pause beat the fastest reread:
+"Clearly wins" means that at this length and every longer one, the slowest backup pause beat the fastest reread. Rows where noticing the crash took over 100 ms were measured before the workers held a lock that tells the router at once:
 
-| model and GPU | backup clearly wins from | pause at 16,000 tokens: reread | backup |
-|---|---:|---:|---:|
-| 0.5B, fp32, one L4 | 1,000 tokens | 3470 ms | 342 ms |
-| 0.5B, bf16, one L4 | 4,000 tokens | 812 ms | 245 ms |
-| 1.5B, fp32, one L4 | 250 tokens | 7720 ms | 507 ms |
-| 1.5B, bf16, one L4 | 2,000 tokens | 1864 ms | 346 ms |
-| 3B, bf16, one L4 | 1,000 tokens | 3204 ms | 400 ms |
-| 0.5B, fp32, two L4s | 2,000 tokens | 3370 ms | 300 ms |
-| 0.5B, bf16, two L4s | 8,000 tokens | 780 ms | 223 ms |
-| 0.5B, bf16, one A100 | 16,000 tokens | 334 ms | 228 ms |
-| 3B, bf16, one A100 | 4,000 tokens | 934 ms | 328 ms |
+| model and GPU | backup clearly wins from | pause at 16,000 tokens: reread | backup | noticing the crash, in each pause |
+|---|---:|---:|---:|---:|
+| 0.5B, fp32, one L4 | 1,000 tokens | 3470 ms | 342 ms | 159 ms |
+| 0.5B, bf16, one L4 | 4,000 tokens | 812 ms | 245 ms | 154 ms |
+| 1.5B, fp32, one L4 | 250 tokens | 7720 ms | 507 ms | 158 ms |
+| 1.5B, bf16, one L4 | 2,000 tokens | 1864 ms | 346 ms | 172 ms |
+| 3B, bf16, one L4 | 1,000 tokens | 3204 ms | 400 ms | 165 ms |
+| 0.5B, fp32, two L4s | 2,000 tokens | 3370 ms | 300 ms | 162 ms |
+| 0.5B, bf16, two L4s | 8,000 tokens | 780 ms | 223 ms | 148 ms |
+| 0.5B, bf16, one A100 | 16,000 tokens | 334 ms | 228 ms | 160 ms |
+| 3B, bf16, one A100 | 4,000 tokens | 934 ms | 328 ms | 176 ms |
 
 ![Larger models](results/sizes.svg)
 

@@ -3,17 +3,17 @@
 Written by `python bench/report.py` from the files in `gpu/`. All stages are medians, in ms.
 In reread mode one forward pass both rereads the chat and gives the next token, so it cannot be split.
 
-| model and GPU | backup clearly wins from | pause at 16,000 tokens: reread | backup |
-|---|---:|---:|---:|
-| 0.5B, fp32, one L4 | 1,000 tokens | 3470 ms | 342 ms |
-| 0.5B, bf16, one L4 | 4,000 tokens | 812 ms | 245 ms |
-| 1.5B, fp32, one L4 | 250 tokens | 7720 ms | 507 ms |
-| 1.5B, bf16, one L4 | 2,000 tokens | 1864 ms | 346 ms |
-| 3B, bf16, one L4 | 1,000 tokens | 3204 ms | 400 ms |
-| 0.5B, fp32, two L4s | 2,000 tokens | 3370 ms | 300 ms |
-| 0.5B, bf16, two L4s | 8,000 tokens | 780 ms | 223 ms |
-| 0.5B, bf16, one A100 | 16,000 tokens | 334 ms | 228 ms |
-| 3B, bf16, one A100 | 4,000 tokens | 934 ms | 328 ms |
+| model and GPU | backup clearly wins from | pause at 16,000 tokens: reread | backup | noticing the crash, in each pause |
+|---|---:|---:|---:|---:|
+| 0.5B, fp32, one L4 | 1,000 tokens | 3470 ms | 342 ms | 159 ms |
+| 0.5B, bf16, one L4 | 4,000 tokens | 812 ms | 245 ms | 154 ms |
+| 1.5B, fp32, one L4 | 250 tokens | 7720 ms | 507 ms | 158 ms |
+| 1.5B, bf16, one L4 | 2,000 tokens | 1864 ms | 346 ms | 172 ms |
+| 3B, bf16, one L4 | 1,000 tokens | 3204 ms | 400 ms | 165 ms |
+| 0.5B, fp32, two L4s | 2,000 tokens | 3370 ms | 300 ms | 162 ms |
+| 0.5B, bf16, two L4s | 8,000 tokens | 780 ms | 223 ms | 148 ms |
+| 0.5B, bf16, one A100 | 16,000 tokens | 334 ms | 228 ms | 160 ms |
+| 3B, bf16, one A100 | 4,000 tokens | 934 ms | 328 ms | 176 ms |
 
 ### 0.5B, fp32, one L4
 

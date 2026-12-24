@@ -41,14 +41,14 @@ def many_run(seed, lengths=(1000,), dtype="bfloat16", **changes):
     def crash(chats, mode):
         scale = 10 if mode == "reread" else 1
         return {"chats": chats, "mode": mode, "recoveries": [
-            {"pause_ms": scale * (100 + chats + chat + seed), "detect_ms": 2, "recover_ms": 30, "first_ms": 40} for chat in range(chats)]}
+            {"chat": chat, "pause_ms": scale * (100 + chats + chat + seed), "detect_ms": 2, "recover_ms": 30, "first_ms": 40} for chat in range(chats)]}
 
     kinds = [(chats, mode) for chats in (1, 4, 16) for mode in report.MODES]
     return {"step": "many_chats", "exit_code": 0, "complete": True, "wrong": 0, "model": "Qwen2.5-0.5B", "dtype": dtype,
             "device": "NVIDIA L4", "devices": ["cuda", "cuda"], "lengths": list(lengths), "commit": "abc", "seed": seed,
             "crashes": [crash(*kind) for kind in kinds for _ in range(3)],
-            "speeds": [{"chats": chats, "mode": mode, "tokens_per_s": 30 * chats} for chats, mode in kinds],
-            "memory": [{"chats": chats, "mode": mode, "gpu_mb": 5000 + chats, "backup_mb": 12.5 * chats} for chats, mode in kinds],
+            "speeds": [{"chats": chats, "mode": mode, "tokens_per_s": 30 * chats, "tokens_per_s_with_prompts": 20 * chats} for chats, mode in kinds],
+            "memory": [{"chats": chats, "mode": mode, "gpu_mb": 5000 + chats, "gpu_idle_mb": 2000, "backup_mb": 12.5 * chats} for chats, mode in kinds],
             "compared": {f"{what} {chats} {mode}": 3 * chats for what in ("batching", "recovery") for chats, mode in kinds},
             "changes": [{"kind": "recovery", "chats": 16, "mode": "reread", "chat": 3, "at": 5, "top2_gap": 0.125}], **changes}
 
@@ -59,8 +59,8 @@ def save_runs(folder, **runs):
 
 
 def test_many_chat_runs_of_one_setup_are_merged(tmp_path):
-    save_runs(tmp_path, a=many_run(1), b=many_run(2), mix=many_run(1, lengths=(250, 4000)), smoke_no=many_run(1, complete=False),
-              **{"smoke-x": many_run(9)}, other={"step": "benchmark"})
+    save_runs(tmp_path, a=many_run(1), b=many_run(2), mix=many_run(1, lengths=(250, 4000)),
+              **{"smoke-x": many_run(9), "smoke-no": many_run(1, complete=False)}, other={"step": "benchmark"})
     many = report.load_many(tmp_path)
     assert {key[1]: setup["files"] for key, setup in many.items()} == {(1000,): ["a.json", "b.json"], (250, 4000): ["mix.json"]}
     setup = next(setup for key, setup in many.items() if key[1] == (1000,))
@@ -80,8 +80,9 @@ def test_many_chat_tables_chart_and_readme_part(tmp_path):
     save_runs(tmp_path, a=many_run(1), b=many_run(1, dtype="float32", changes=[]))
     many = report.load_many(tmp_path)
     table = report.many_table(next(iter(many.values())))
-    assert "| 16 | backup | 3 | 124 | 132 (132) | 2 | 30 | 40 | 480 | 200 | 5016 |" in table
-    assert "| 16 | reread | 3 | 1245 | 1320 (1320) | 2 | 30 | 40 | 480 | - | 5016 |" in table
+    assert "| 16 | backup | 3 | 124 | 132 (132) | 480 | 320 | 200 | 3016 |" in table
+    assert "| 16 | reread | 3 | 1245 | 1320 (1320) | 480 | 320 | - | 3016 |" in table
+    assert "| 16 | backup | 1,000 | 124 (117-132) | 2 | 30 | 40 | 124 (132) |" in report.stage_table(next(iter(many.values())), (1000,))
     changed = report.changed_table(many)
     assert "bf16, one L4, 1,000 tokens each | crash, against no crash | reread | 63 | 1 | 0.125 to 0.125 |" in changed
     assert "fp32, one L4, 1,000 tokens each | crash, against no crash | reread | 63 | 0 | - |" in changed
