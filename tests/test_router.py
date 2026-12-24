@@ -142,7 +142,8 @@ def step_until(router, condition):
 
 
 def test_sixteen_chats_survive_one_kill(router, model, sent):
-    chats = submit(router, {15: [(1, "sent", 12)]})
+    # Long replies, so that the first chat is not done before the last one reaches its kill.
+    chats = submit(router, {15: [(1, "sent", 12)]}, limit=lambda number: 60 + 3 * number)
     read(router, chats)
     assert_exact(model, chats)
     death, = router.deaths
