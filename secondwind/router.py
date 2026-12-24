@@ -616,6 +616,7 @@ class Router:
 
         Until the chats are sent, everything here is part of the pause that users see.
         """
+        worker.process.kill()  # Should it have closed its pipe but still run: no chat may have two writers.
         death = Death(worker.pid, bool(worker.chats), worker.slot, time.monotonic(), worker.stuck)
         self.deaths.append(death)
         if worker is self._active:

@@ -79,12 +79,11 @@ class KVBackup:
         The last token is never restored: it must run through the model to give the next one.
         Raises ValueError, leaving the cache empty, if anything does not check out.
         """
-        # There is only one writer now, because the router reaps the last one before it hands the chat
-        # over. A process can be reaped only after all its threads have ended and its files, the GPU
-        # among them, are closed, so none of its copies can still be under way.
-        # Were it handed over earlier, a late copy could only reach positions from the old committed
-        # length on. Those are not restored here, and one that lands on what this worker saves later
-        # no longer fits its checksum. That costs the backup at the next crash, never a wrong token.
+        # The last writer was killed before the router handed the chat over, and its pipe has closed, so
+        # it runs no more code. Should one of its copies still be under way, it can only reach positions
+        # from the old committed length on. Those are not restored here, and if it lands on what this
+        # worker saves later, that no longer fits its checksum. That costs the backup at the next
+        # crash, never a wrong token.
         committed = self.segment.committed
         if not 0 <= committed <= self.capacity:
             raise ValueError(f"impossible backup length {committed}")

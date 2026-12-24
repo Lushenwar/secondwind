@@ -419,9 +419,8 @@ def test_requests_too_large_for_the_pipe_do_not_block_the_router(router):
     assert_clean(router, 2)
 
 
+@pytest.mark.parametrize("shared_router", [True], indirect=True, ids=["backup"])
 def test_backup_process_dies_with_many_chats(router, model):
-    if router.backup_pid is None:
-        pytest.skip("needs a backup process")
     chats = submit(router, limit=lambda number: 60)
     step_until(router, lambda: all(len(chat.tokens) > 5 for chat in chats))
     old = router.backup_pid
