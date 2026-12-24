@@ -274,7 +274,8 @@ class Router:
         self._closed = False
         self._target, self._notify = target, notify
         self.use_backup = backup
-        self._frozen_after = frozen_after
+        # The last beat may be one interval old when a worker freezes. It gets its full time all the same.
+        self._frozen_after = frozen_after + heartbeat.BEAT
         self._max_chats, self._kv_positions, self._backup_bytes = max_chats, kv_positions, backup_bytes
         self._checked_at = self._trusted_since = time.monotonic()
         self._tokenizer = tokenizer
