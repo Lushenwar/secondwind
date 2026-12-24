@@ -19,6 +19,7 @@ Points where the worker gets stuck instead of dying:
 Points that need a backup, at the save that follows the computation of token `index`:
   mid_copy    half of the first new record copied, nothing published
   unpublished everything copied, length not published
+  saved       this chat's save published, the next chat of the same pass not saved yet
   behind      no kill: stop saving from here on
   no_memory_save     no kill: the GPU has no room to gather the new records
   no_memory_restore  no kill: the GPU has no room to load the backup, whatever the index
@@ -26,6 +27,10 @@ Points that need a backup, at the save that follows the computation of token `in
 
 If SECONDWIND_TEST_LOG names a file, every attempt appends [attempt, positions in its first
 forward pass]. That counts what really entered the engine, whatever the worker claims.
+If SECONDWIND_DEATH_LOG names a file, a worker that dies or freezes here first appends what it was
+doing: {"point", "chat", "pass": chats in the running pass, "saved" and "sent": those already done}.
+"unsent", "sent" and the backup points hit one chat of a pass, so with many chats they fall between
+two chats' tokens or two chats' saves.
 """
 import itertools
 import json
@@ -52,14 +57,6 @@ def fault(*kills):
     return json.dumps({"kill": kills, "nonce": next(_nonce)})
 
 
-def freeze():
-    os.kill(os.getpid(), signal.SIGSTOP)
-
-
-def die():
-    os.kill(os.getpid(), signal.SIGKILL)
-
-
 class Faults:
     """Stands in for both pipe ends of a worker and watches what passes through.
 
@@ -71,8 +68,19 @@ class Faults:
         self.plans, self.requests = {}, {}
         self.started = set()  # attempts whose first forward pass is over
         self.current = []     # chats in the running forward pass
+        self.saved, self.sent = [], []  # chats of that pass whose save or token is complete
         self.patch_backup()
         self.patch_worker()
+
+    def stop(self, sign, point, name):
+        if os.environ.get("SECONDWIND_DEATH_LOG"):
+            with open(os.environ["SECONDWIND_DEATH_LOG"], "a", encoding="utf-8") as log:
+                log.write(json.dumps({"point": point, "chat": name, "saved": self.saved, "sent": self.sent,
+                                      "pass": [request.request_id for request in self.current]}) + "\n")
+        os.kill(os.getpid(), sign)
+
+    def die(self, point, name):
+        self.stop(signal.SIGKILL, point, name)
 
     def patch_backup(self):
         original_write, original_publish, original_load = KVBackup.write, KVBackup.publish, KVCache.load_prefix
@@ -88,7 +96,7 @@ class Faults:
             if plan.get("mid_copy") == index:
                 half = backup.records[start].numel() // 2
                 backup.records[start].view(-1)[:half] = records[0].reshape(-1)[:half].cpu()
-                die()
+                self.die("mid_copy", backup.request_id)
             original_write(backup, token_ids, records, start, end)
 
         def publish(backup, count):
@@ -97,8 +105,12 @@ class Faults:
                 if index >= plan.get("behind", float("inf")):
                     return
                 if plan.get("unpublished") == index:
-                    die()
+                    self.die("unpublished", backup.request_id)
             original_publish(backup, count)
+            if index is not None:
+                self.saved.append(backup.request_id)
+                if plan.get("saved") == index:
+                    self.die("saved", backup.request_id)
 
         def load_prefix(cache, records):
             if any("no_memory_restore" in plan for plan in self.plans.values()):
@@ -111,7 +123,7 @@ class Faults:
         original_step, original_forward = Worker.step, Engine.forward
 
         def step(worker, chats):
-            self.current = [chat.request for chat in chats]
+            self.current, self.saved, self.sent = [chat.request for chat in chats], [], []
             original_step(worker, chats)
 
         def forward(engine, batch):
@@ -138,7 +150,7 @@ class Faults:
         self.requests[name] = request
         self.plans[name] = {point: index for attempt, point, index in plan if attempt in (0, request.attempt)}
         if "start" in self.plans[name]:
-            die()
+            self.die("start", name)
         return request
 
     def during_forward(self, *_):
@@ -147,19 +159,19 @@ class Faults:
                 continue
             plan = self.plans[request.request_id]
             if "reread" in plan:
-                die()
+                self.die("reread", request.request_id)
             if "freeze_read" in plan:
-                freeze()
+                self.stop(signal.SIGSTOP, "freeze_read", request.request_id)
             time.sleep(plan.pop("slow", 0) / 10)
 
     def send(self, message):
         plan = self.plans.get(getattr(message, "request_id", None), {})
         if isinstance(message, Done) and "no_done" in plan:
-            die()
+            self.die("no_done", message.request_id)
         if isinstance(message, Token):
             if message.index >= plan.get("ahead", float("inf")):
                 if message.index == plan["ahead"] + 3:
-                    die()
+                    self.die("ahead", message.request_id)
                 return
             here = {point for point, index in plan.items() if index == message.index}
             if "stale" in here:
@@ -170,29 +182,30 @@ class Faults:
             if "hold" in here:
                 signal.pause()
             if "freeze" in here:
-                freeze()
+                self.stop(signal.SIGSTOP, "freeze", message.request_id)
             if "hang" in here:
                 time.sleep(3600)
             if "unsent" in here:
-                die()
+                self.die("unsent", message.request_id)
             if here & {"half_header", "half_body"}:
                 # The same bytes Connection.send writes: a length header, then the pickle.
                 body = bytes(ForkingPickler.dumps(message))
                 cut = 2 if "half_header" in here else 4 + len(body) // 2
                 os.write(self.events.fileno(), (struct.pack("!i", len(body)) + body)[:cut])
-                die()
+                self.die(*here & {"half_header", "half_body"}, message.request_id)
             self.events.send(message)
+            self.sent.append(message.request_id)
             if "sent" in here:
-                die()
+                self.die("sent", message.request_id)
             return
         self.events.send(message)
 
 
-def faulty_serve(load, commands, events, heartbeat):
+def faulty_serve(load, commands, events, heartbeat, *more):
     faults = Faults(commands, events)
 
     def load_and_hook():
         model = load()
         model.model.layers[1].register_forward_pre_hook(faults.during_forward)
         return model
-    serve(load_and_hook, faults, faults, heartbeat)
+    serve(load_and_hook, faults, faults, heartbeat, *more)

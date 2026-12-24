@@ -63,6 +63,7 @@ def speed_trial(router, length, mode, count):
 
 def crash_trial(router, length, mode, expected):
     tokens, _, _ = timed_reply(router, length, mode, CRASH_TOKENS, kill=True)
+    router.wait_ready()  # The exit code may come later than the rest of the reply.
     death, = router.deaths  # Exactly one worker may have died.
     if death.exitcode != -signal.SIGKILL or death.logged != KILL_AFTER or len(tokens) != CRASH_TOKENS:
         raise SystemExit(f"Unexpected crash: {death}")

@@ -55,5 +55,28 @@ def save(result, output):
         output.write_text(json.dumps(result, indent=1), encoding="utf-8")
 
 
+def gpu_memory():
+    """Used MB of the first GPU, over all processes. PyTorch only counts its own process."""
+    answer = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits", "--id=0"],
+                            capture_output=True, text=True).stdout.split()
+    return int(answer[0]) if answer else None
+
+
+@torch.inference_mode()
+def replay(model, prompt, tokens):
+    """Run a finished reply through the model in one pass, to check every token at once.
+
+    Returns [(how far the token is below the best one, gap between the two best), ...]. In a greedy
+    reply the first number is 0, or tiny where two tokens were almost tied. After a lost or repeated
+    token it is not.
+    """
+    weight = model.model.embed_tokens.weight
+    ids = torch.tensor([[*prompt, *tokens[:-1]]], device=weight.device)
+    logits = torch.nn.functional.linear(model.model(ids)[0, len(prompt) - 1:], weight).float()
+    best = logits.topk(2).values
+    chosen = logits.gather(1, torch.tensor(tokens, device=weight.device)[:, None])[:, 0]
+    return list(zip((best[:, 0] - chosen).tolist(), (best[:, 0] - best[:, 1]).tolist()))
+
+
 def fixture_cases():
     return json.loads((ROOT / "tests" / "hf_greedy.json").read_text(encoding="utf-8"))["cases"]

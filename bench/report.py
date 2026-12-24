@@ -4,6 +4,8 @@
 
 Reads results/gpu/*.json. Writes results/summary.md, the charts in results/, and the part of
 README.md between the "headline" and "results" markers, so no number there is typed by hand.
+Once there are runs of bench/many_chats.py, also results/many.svg, a section of the summary, and the
+"many chats" part of README.md.
 """
 import json
 import math
@@ -181,6 +183,177 @@ def kill_table():
     return "\n".join(lines)
 
 
+def load_many(folder=RUNS):
+    """Finished many-chat runs, merged by setup and by the lengths of their chats. Seeds only add repeats."""
+    setups = defaultdict(lambda: {"crashes": [], "speeds": [], "memory": [], "changes": [], "compared": defaultdict(int),
+                                  "files": [], "commits": set()})
+    for path in sorted(folder.glob("*.json")):
+        run = json.loads(path.read_text(encoding="utf-8"))
+        if run.get("step") != "many_chats" or path.name.startswith("smoke") or not run.get("complete"):
+            continue
+        if run["exit_code"] or run["wrong"]:
+            raise SystemExit(f"{path.name} did not pass")
+        gpu = run["device"].replace("NVIDIA ", "").split("-")[0]
+        key = run["model"].removeprefix("Qwen2.5-"), run["dtype"], gpu, len(set(run["devices"]))
+        setup = setups[key, tuple(run["lengths"])]
+        for part in ("crashes", "speeds", "memory", "changes"):
+            setup[part] += run[part]
+        for kind, count in run["compared"].items():
+            setup["compared"][kind] += count
+        setup["files"].append(path.name)
+        setup["commits"].add(run["commit"])
+    return dict(setups)
+
+
+def many_order(key):
+    return order(key[0]), key[1]
+
+
+def of_kind(rows, chats, mode):
+    return [row for row in rows if (row["chats"], row["mode"]) == (chats, mode)]
+
+
+def chat_counts(setup):
+    return sorted({row["chats"] for row in setup["crashes"]})
+
+
+def many_pauses(setup, chats, mode):
+    """Median over all chats and crashes, and the slowest chat of a crash: its median and the worst one seen."""
+    crashes = of_kind(setup["crashes"], chats, mode)
+    slowest = [max(one["pause_ms"] for one in crash["recoveries"]) for crash in crashes]
+    return (statistics.median(one["pause_ms"] for crash in crashes for one in crash["recoveries"]),
+            statistics.median(slowest), max(slowest))
+
+
+def many_speed(setup, chats, mode):
+    return statistics.median(row["tokens_per_s"] for row in of_kind(setup["speeds"], chats, mode) if row["tokens_per_s"])
+
+
+def many_name(key):
+    lengths = [f"{length:,}" for length in key[1]]
+    tokens = f"{lengths[0]} tokens each" if len(lengths) == 1 else f"{', '.join(lengths[:-1])} and {lengths[-1]} tokens mixed"
+    return f"{name(key[0])}, {tokens}"
+
+
+def many_table(setup):
+    lines = ["| chats | mode | crashes | pause ms, median chat | slowest chat of a crash, median (worst) | detect | "
+             "restore, or start rereading | first new token | tokens/s, all chats | backup MB | GPU MB |", "|---:|---|" + "---:|" * 9]
+    for chats in chat_counts(setup):
+        for mode in MODES:
+            crashes = of_kind(setup["crashes"], chats, mode)
+            if not crashes:
+                continue
+            middle, slowest, worst = many_pauses(setup, chats, mode)
+            stage = [statistics.median(one[key] for crash in crashes for one in crash["recoveries"])
+                     for key in ("detect_ms", "recover_ms", "first_ms")]
+            memory = of_kind(setup["memory"], chats, mode)
+            gpu = [row["gpu_mb"] for row in memory if row["gpu_mb"] is not None]
+            lines.append(f"| {chats} | {mode} | {len(crashes)} | {middle:.0f} | {slowest:.0f} ({worst:.0f}) | {stage[0]:.0f} | "
+                         f"{stage[1]:.0f} | {stage[2]:.0f} | {many_speed(setup, chats, mode):.0f} | "
+                         f"{f'{max(row['backup_mb'] for row in memory):.0f}' if mode == 'backup' and memory else '-'} | "
+                         f"{max(gpu) if gpu else '-'} |")
+    return "\n".join(lines)
+
+
+def changed_table(many):
+    """What changed a reply: being written together with others, or the crash."""
+    kinds = (("batching", "written with others, against alone"), ("repeat", "written with others twice, no crash"),
+             ("recovery", "crash, against no crash"))
+    lines = ["| run | compared | mode | replies | changed | gap between the two best logits there |", "|---|---|---|---:|---:|---:|"]
+    for key in sorted(many, key=many_order):
+        for kind, text in kinds:
+            for mode in MODES:
+                total = sum(count for label, count in many[key]["compared"].items()
+                            if label.split()[0] == kind and label.split()[2] == mode)
+                gaps = [row["top2_gap"] for row in many[key]["changes"] if (row["kind"], row["mode"]) == (kind, mode)]
+                if total:
+                    lines.append(f"| {many_name(key)} | {text} | {mode} | {total} | {len(gaps)} | "
+                                 f"{f'{min(gaps):.3g} to {max(gaps):.3g}' if gaps else '-'} |")
+    return "\n".join(lines)
+
+
+def many_summary(many):
+    parts = ["## Many chats at once\n\nAll chats are being written when their worker is killed. A chat's pause runs from its last "
+             "token before the crash to its first one after it.\nStages are medians over all chats, in ms. In reread mode the "
+             "reading itself is part of the first new token.\n"]
+    for key in sorted(many, key=many_order):
+        setup = many[key]
+        parts.append(f"### {many_name(key)}\n\n{len(setup['files'])} runs ({', '.join(setup['files'])}), commit "
+                     f"{', '.join(sorted(setup['commits']))}.\n\n{many_table(setup)}\n")
+    return "\n".join(parts) + "\n### Changed replies\n\n" + changed_table(many) + "\n"
+
+
+def many_chart(many):
+    """Pause against the number of chats: solid through the median chat, dashed through the slowest chat of a crash."""
+    keys = sorted(many, key=many_order)
+    width, height, left, top, gap = 330, 250, 58, 126, 34
+    total = max(left + len(keys) * width + (len(keys) - 1) * gap + 20, 640)
+    title = "Pause after a crash, with many chats on one worker"
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total} {top + height + 62}" role="img" '
+           f'font-family="system-ui, -apple-system, Segoe UI, sans-serif">', f"<title>{title}</title>",
+           '<rect width="100%" height="100%" rx="8" fill="#ffffff"/>',
+           f'<text x="20" y="30" font-size="17" font-weight="600" fill="{INK}">{title}</text>',
+           f'<text x="20" y="50" font-size="12.5" fill="{MUTED}">All chats are being written when the worker is killed. '
+           'Every one of them goes on with the other worker.</text>']
+    for index, (color, label) in enumerate(((ORANGE, "Reread the chats"), (BLUE, "Restore the KV backups"))):
+        x = 20 + 160 * index
+        out.append(f'<rect x="{x}" y="64" width="14" height="4" rx="2" fill="{color}"/>'
+                   f'<text x="{x + 20}" y="71" font-size="12.5" fill="{INK}">{label}</text>')
+    for index, (dash, label) in enumerate((("", "median chat"), (' stroke-dasharray="5 4"', "slowest chat of a crash"))):
+        x = 350 + 110 * index
+        out.append(f'<line x1="{x}" x2="{x + 16}" y1="66" y2="66" stroke="{INK}" stroke-width="2"{dash}/>'
+                   f'<text x="{x + 22}" y="71" font-size="12.5" fill="{INK}">{label}</text>')
+    highest = max(many_pauses(setup, chats, mode)[1] for setup in many.values() for chats in chat_counts(setup) for mode in MODES)
+    step = next(size for size in (50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000) if highest / size <= 6)
+    top_ms = step * math.ceil(highest / step)
+    for number, key in enumerate(keys):
+        setup, x0 = many[key], left + number * (width + gap)
+        counts = chat_counts(setup)
+
+        def x_at(chats):
+            return x0 + width * (0.06 + 0.88 * (counts.index(chats) / max(1, len(counts) - 1)))
+
+        def y_at(ms):
+            return top + height * (1 - ms / top_ms)
+
+        out.append(f'<text x="{x0}" y="{top - 25}" font-size="13" font-weight="600" fill="{INK}">{name(key[0])}</text>'
+                   f'<text x="{x0}" y="{top - 9}" font-size="11.5" fill="{MUTED}">{many_name(key).removeprefix(name(key[0]) + ", ")}</text>')
+        for ms in range(0, top_ms + 1, step):
+            out.append(f'<line x1="{x0}" x2="{x0 + width}" y1="{y_at(ms):.1f}" y2="{y_at(ms):.1f}" stroke="{GRID}"/>')
+            if number == 0:
+                text = f"{ms / 1000:g} s" if step >= 500 else f"{ms} ms" if ms == top_ms else str(ms)
+                out.append(f'<text x="{x0 - 8}" y="{y_at(ms) + 4:.1f}" font-size="11.5" text-anchor="end" fill="{MUTED}">{text}</text>')
+        for chats in counts:
+            out.append(f'<text x="{x_at(chats):.1f}" y="{top + height + 18}" font-size="11.5" text-anchor="middle" fill="{MUTED}">{chats}</text>')
+        for mode, color in (("reread", ORANGE), ("backup", BLUE)):
+            values = [many_pauses(setup, chats, mode) for chats in counts]
+            for which, extra in ((1, ' stroke-dasharray="5 4"'), (0, "")):
+                path = " ".join(f"{x_at(chats):.1f},{y_at(value[which]):.1f}" for chats, value in zip(counts, values))
+                out.append(f'<polyline points="{path}" fill="none" stroke="{color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"{extra}/>')
+            for chats, value in zip(counts, values):
+                out.append(f'<circle cx="{x_at(chats):.1f}" cy="{y_at(value[0]):.1f}" r="4" fill="{color}" stroke="#ffffff" stroke-width="2" paint-order="stroke"/>')
+    out.append(f'<text x="{left}" y="{top + height + 44}" font-size="12" fill="{MUTED}">Chats on the worker when it is killed. '
+               'Medians over all crashes.</text></svg>')
+    return "\n".join(out) + "\n"
+
+
+def many_block(many):
+    """For README.md. Every sentence states a number, so it stays true whatever the runs say."""
+    lines = ["![Pause after a crash against the number of chats](results/many.svg)", ""]
+    for key in sorted(many, key=many_order):
+        setup = many[key]
+        most = chat_counts(setup)[-1]
+        least = chat_counts(setup)[0]
+        pause = {mode: many_pauses(setup, most, mode) for mode in MODES}
+        repeats = len(of_kind(setup["crashes"], most, "backup"))
+        lines += [f"**{many_name(key)}**, {repeats} crashes per row. With {most} chats on the killed worker, the median chat paused for "
+                  f"{pause['backup'][0]:.0f} ms with the backup and {pause['reread'][0]:.0f} ms with rereading, and the slowest chat of a "
+                  f"crash for {pause['backup'][1]:.0f} ms and {pause['reread'][1]:.0f} ms. With the backup, all {most} chats together get "
+                  f"{many_speed(setup, most, 'backup'):.0f} tokens per second, against {many_speed(setup, least, 'backup'):.0f} for "
+                  f"{'one chat' if least == 1 else f'{least} chats'}.", "", many_table(setup), ""]
+    return "\n".join([*lines, "What changed a reply. No reply lost or repeated a token:", "", changed_table(many)])
+
+
 def headline_block(setups):
     """The bf16 result, because that is how the model is stored and normally run."""
     setup, length = setups["0.5B", "bfloat16", "L4", 1], 16000
@@ -249,7 +422,7 @@ def build(folder=RUNS):
     setups = load_runs(folder)
     small, results = ("0.5B", "bfloat16", "L4", 1), ROOT / "results"
     tables = "\n".join(full_table(key, setups[key]) for key in sorted(setups, key=order))
-    return {
+    files = {
         results / "summary.md": "# GPU results\n\nWritten by `python bench/report.py` from the files in `gpu/`. "
                                 "All stages are medians, in ms.\nIn reread mode one forward pass both rereads the chat and "
                                 "gives the next token, so it cannot be split.\n\n" + win_table(setups) + "\n\n" + tables,
@@ -263,6 +436,15 @@ def build(folder=RUNS):
         ROOT / "README.md": replace_block(replace_block((ROOT / "README.md").read_text(encoding="utf-8"), "headline",
                                                         headline_block(setups)), "results", readme_block(setups)),
     }
+    many = load_many(folder)
+    if many:
+        files[results / "summary.md"] += "\n" + many_summary(many)
+        files[results / "many.svg"] = many_chart(many)
+        if "<!-- many chats: written by bench/report.py -->" not in files[ROOT / "README.md"]:
+            raise SystemExit("There are many-chat runs, so README.md needs these two lines where their results belong:\n"
+                             "<!-- many chats: written by bench/report.py -->\n<!-- end of many chats -->")
+        files[ROOT / "README.md"] = replace_block(files[ROOT / "README.md"], "many chats", many_block(many))
+    return files
 
 
 if __name__ == "__main__":
