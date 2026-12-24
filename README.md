@@ -211,7 +211,7 @@ The price is CPU memory for as long as a chat lasts, a slightly later first toke
 - **A standby worker costs a full copy of the model** in GPU memory, or a second GPU.
 - **A frozen worker takes longer to notice than a dead one**: 3 seconds without a heartbeat, or 60 seconds if only its main thread hangs.
 - **Rereading can change a reply.** This happens in bf16 when two tokens are almost tied (see Random kills), and also applies whenever a damaged or missing backup forces a reread. With many chats in bf16, a restored chat can change as well, because the chats it is computed with may differ after the crash.
-- **fp32 makes such changes rare, not impossible.** None of the fp32 replies measured on the L4 changed, but that is a measurement, not a guarantee. On some x86 CPUs, one reply of the tiny test model gets another token when the server writes it than when it is generated alone, with or without a crash: the two best logits are 21.84510 and 21.84507 there.
+- **fp32 makes such changes rare, not impossible.** None of the fp32 replies measured on the L4 changed, but that is a measurement, not a guarantee. On some x86 CPUs, one reply of the tiny test model gets another token when the server writes it than when it is generated alone, with or without a crash: the two best logits, about 21.8, are less than 0.00001 apart there.
 - **A worker stopped with SIGSTOP stays behind if the router is killed too.** Any other worker ends itself.
 - **A frozen backup process** can hold up all chats for up to 5 seconds when a new chat starts. Then it is replaced.
 - **A worker that even SIGKILL cannot end**, because it hangs in a driver before its lock is released, would keep its chats waiting.

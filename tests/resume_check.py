@@ -36,7 +36,8 @@ def assert_same_reply(model, prompt_ids, tokens, count, where=""):
     differently, which can decide between two tied tokens. So another token passes only as the second best of a tie,
     and everything after it must be what the model alone writes after that token. A lost, repeated, stale or foreign
     token fails, and so does a second choice that was not tied. What this cannot see is a fault so small that
-    it only tips a tie. The float64 test in test_router.py, which has no ties, is there for that.
+    it only tips a tie. The float64 test in test_router.py has no such ties to hide behind, but it too compares tokens
+    and not logits, so a tiny fault shows only if it changes one.
     """
     tokens, start = list(tokens), 0
     while True:

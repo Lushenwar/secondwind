@@ -5,8 +5,9 @@ from resume_check import NEAR_TIE, assert_same_reply, run, top2_gap
 from secondwind.engine import Engine
 from tiny import make_varied_model
 
-# At index 17, tokens 49 and 152 are 3e-5 apart. On some x86 CPUs, one-token passes of the engine pick 152 and
-# generate() picks 49, without any crash. On others both pick 152, and on ARM both pick 49.
+# At index 17, the logits of tokens 49 and 152 are 4e-6 to 3e-5 apart, depending on the CPU. On some x86 CPUs,
+# one-token passes of the engine pick 152 and generate() picks 49, without any crash. On others both pick 152,
+# and on ARM both pick 49.
 PROMPT = [113, 122, 72, 229, 46, 41, 163, 250, 55, 154, 149, 63, 170]
 LIMIT, TIE = 53, 17
 START = [152, 242, 144, 176, 155, 121, 224, 227, 149, 14, 34, 168, 179, 221, 110, 11, 49]

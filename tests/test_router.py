@@ -474,7 +474,7 @@ def test_random_events_in_any_order(router, model, seed):
 
 @pytest.mark.parametrize("backup", [False, True], ids=["reread", "backup"])
 def test_random_events_change_nothing_at_all_in_float64(backup):
-    """No rounding to allow for here: any difference is a fault, even one that only tips a tie in float32."""
+    """No rounding to allow for here: any other token is a fault."""
     model = make_exact_model()
     with Router(make_exact_model, target=faulty_serve, backup=backup, frozen_after=1.5) as router:
         for seed in range(3):
@@ -482,7 +482,8 @@ def test_random_events_change_nothing_at_all_in_float64(backup):
             for chat in random_events(router, seed):
                 assert chat.error is None
                 assert chat.tokens == run(model, chat.prompt_ids, chat.max_new_tokens)[0]
-        assert any(death.was_active for death in router.deaths)
+        recoveries = [recovery for death in router.deaths for recovery in death.recoveries if recovery.logged]
+        assert recoveries and any(recovery.restored for recovery in recoveries) == backup
 
 
 def broken_load():

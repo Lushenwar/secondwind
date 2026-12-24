@@ -16,7 +16,7 @@ import pytest
 
 from faulty_worker import fault, faulty_serve
 from random_kills import Plan, random_kills_many, write_all
-from resume_check import assert_same_reply, run
+from resume_check import assert_same_reply
 from secondwind.protocol import MAX_CHATS
 from secondwind.router import MAX_ATTEMPTS, Router
 from tiny import make_varied_model
