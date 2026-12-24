@@ -1,11 +1,14 @@
 """One worker with many chats, driven directly through its pipes."""
 import multiprocessing
+from types import SimpleNamespace
 
 import pytest
 
 import secondwind.worker
 from resume_check import run
 from secondwind import heartbeat
+from secondwind import worker as worker_module
+from secondwind.engine import Engine
 from secondwind.protocol import Cancel, Done, Failed, Ready, Request, Started, Token
 from secondwind.worker import Chat, Worker, serve, warm_up
 from tiny import make_varied_model
@@ -108,6 +111,7 @@ def prompt_passes(model, lengths):
     for n, length in enumerate(lengths):
         chat = Chat(request(f"c{n}", [1] * length, 2))
         chat.row = worker.engine.open(length + 1)
+        chat.loaded = True
         worker.chats.append(chat)
     while prompts := worker.next_prompts():
         passes.append([len(chat.pending) for chat in prompts])
@@ -136,3 +140,36 @@ def test_warm_up_runs_batched_passes_and_leaves_nothing(model, monkeypatch):
     warm_up(model, model.cache_spec())
     assert batches == [[(0, 8), (0, 8)], [(8, 1), (4, 1)]]
     assert engines[0].pool_bytes == 0
+
+
+def test_a_short_chat_writes_again_before_long_backups_are_loaded(monkeypatch):
+    """After a crash a short chat must not wait for the backups of all the long ones."""
+    model, sent = make_varied_model(), []
+    script = [request(f"c{number}", [number + 1] * length, 5)._replace(backup="a segment")
+              for number, length in enumerate([4, 6, 40, 50])]
+
+    class Pipe:
+        def poll(self, timeout=0):
+            return bool(script)
+
+        def recv(self):
+            if not script:
+                raise EOFError
+            return script.pop(0)
+
+    def restore(request, spec, token_ids, row):
+        """A complete backup: everything but the last token is there."""
+        source = Engine(model).open(row.capacity)
+        source.engine.forward([(source, token_ids[:-1])])
+        row.load_prefix(source.records(0, len(token_ids) - 1))
+        return None, len(token_ids) - 1, ""
+
+    monkeypatch.setattr(worker_module, "open_backup", restore)
+    events = SimpleNamespace(send=sent.append)
+    with pytest.raises(EOFError):
+        worker_module.Worker(model, None, Pipe(), events).run()
+    order = [(type(message).__name__, message.request_id) for message in sent]
+    assert order[:4] == [("Started", "c0"), ("Started", "c1"), ("Token", "c0"), ("Token", "c1")]
+    for number, length in enumerate([4, 6, 40, 50]):
+        tokens = [message.token_id for message in sent if isinstance(message, Token) and message.request_id == f"c{number}"]
+        assert tokens == run(model, [number + 1] * length, 5)[0]

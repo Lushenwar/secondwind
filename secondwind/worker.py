@@ -65,6 +65,7 @@ class Chat:
         self.token_ids = request.prompt_ids + request.logged
         self.index = len(request.logged)
         self.row = self.backup = None
+        self.loaded = False  # whether its backup was loaded, or found to be of no use
         self.arrived = time.monotonic()
 
     @property
@@ -89,7 +90,7 @@ class Worker:
             self.receive()
             self.start_chats()
             self.step(self.next_prompts())
-            self.step([chat for chat in self.chats if chat.row is not None and len(chat.pending) == 1])
+            self.step([chat for chat in self.chats if chat.loaded and len(chat.pending) == 1])
 
     def next_prompts(self):
         """The chats of the next prompt pass, in the order they arrived.
@@ -99,7 +100,7 @@ class Worker:
         """
         prompts, lengths = [], []
         for chat in self.chats:
-            count = len(chat.pending) if chat.row is not None else 0
+            count = len(chat.pending) if chat.loaded else 0
             if count < 2:
                 continue
             lengths.append(count)
@@ -120,8 +121,13 @@ class Worker:
                 self.chats.append(Chat(message))
 
     def start_chats(self):
-        """Open rows and load backups, up to PASS_TOKENS per round, so that running chats keep going."""
-        budget, opened = PASS_TOKENS, []
+        """Open rows, up to PASS_TOKENS per round, and load backups, so that running chats keep going.
+
+        Backups are loaded like prompts are read: in one round only if none is more than twice as long
+        as the first, so that a short chat writes again before the long ones are loaded.
+        """
+        budget = PASS_TOKENS
+        # All rows are opened before anything is loaded, so that the pool does not grow with the data in it.
         for chat in [chat for chat in self.chats if chat.row is None]:
             if budget < PASS_TOKENS and len(chat.token_ids) > budget:
                 break
@@ -132,10 +138,12 @@ class Worker:
                 if self.memory_may_come([chat], error):
                     break
                 self.fail(chat, error)
-            else:
-                opened.append(chat)
-        # Loaded only when all rows exist, so that the pool does not grow with the loaded data in it.
-        for chat in opened:
+        limit = None
+        for chat in [chat for chat in self.chats if chat.row is not None and not chat.loaded]:
+            if chat.request.backup is not None:
+                limit = limit or 2 * len(chat.token_ids)
+                if len(chat.token_ids) > limit:
+                    continue
             try:
                 chat.backup, restored, note = open_backup(chat.request, self.spec, chat.token_ids, chat.row)
             except OSError:
@@ -143,6 +151,7 @@ class Worker:
             except Exception as error:
                 self.fail(chat, error)
             else:
+                chat.loaded = True
                 self.events.send(Started(*chat.name, restored, note))
 
     def memory_may_come(self, chats, error):
