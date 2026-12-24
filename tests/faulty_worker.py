@@ -122,9 +122,9 @@ class Faults:
     def patch_worker(self):
         original_step, original_forward = Worker.step, Engine.forward
 
-        def step(worker, chats):
+        def step(worker, chats, **options):
             self.current, self.saved, self.sent = [chat.request for chat in chats], [], []
-            original_step(worker, chats)
+            original_step(worker, chats, **options)
 
         def forward(engine, batch):
             if os.environ.get("SECONDWIND_TEST_LOG"):
