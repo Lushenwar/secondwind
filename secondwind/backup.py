@@ -9,19 +9,27 @@ does not import torch, which keeps the owner small and quick to start.
     checksums  one int64 per position
     records    the keys and values of every layer, one contiguous record per position
 """
+import fcntl
 import json
 import multiprocessing
 import os
 import secrets
 import signal
 import struct
+import sys
+import time
 import zlib
+from multiprocessing import resource_tracker
 from multiprocessing.shared_memory import SharedMemory
+from pathlib import Path
 from typing import NamedTuple
 
-MAGIC = b"SWKV0002"
+MAGIC = b"SWKV0003"  # Since 3, the owner holds a lock on the file for as long as the segment is in use.
 HEADER = 4096
 REPLY_TIMEOUT = 5
+SHM = Path("/dev/shm")
+PREFIX = "secondwind-"
+UNFINISHED_AFTER = 60  # seconds after which a segment without a lock and without a header is abandoned
 
 
 class Open(NamedTuple):
@@ -37,7 +45,11 @@ class Opened(NamedTuple):
 
 
 class Free(NamedTuple):
-    """Router to owner: remove a segment. The answer is None."""
+    """Router to owner: remove a segment. The answer is None.
+
+    After the answer the name is gone and nobody can attach any more. The pages themselves are
+    given back right after it, before the owner looks at the next request.
+    """
     name: str
 
 
@@ -52,10 +64,11 @@ class Layout:
 
 
 class Segment:
-    """The header of a mapped segment."""
+    """The header of a mapped segment. `lock` is the owner's locked file, and None in a worker."""
 
-    def __init__(self, shm):
+    def __init__(self, shm, lock=None):
         self.shm = shm
+        self._lock = lock
         self._words = shm.buf[:16].cast("q")
 
     @property
@@ -87,53 +100,89 @@ class Segment:
     def close(self):
         self._words.release()
         self.shm.close()
+        if self._lock is not None:
+            os.close(self._lock)
+            self._lock = None
 
 
 def make_metadata(request_id, spec, capacity):
     return {"request_id": request_id, "capacity": capacity, **spec}
 
 
-def create_segment(request):
+def create_segment(request, available=None):
+    """Create a segment and reserve its memory. `available` is how many bytes it may take."""
     if request.capacity > request.spec["max_positions"]:
         raise ValueError("the reply is longer than the model's context")
     size = Layout(request.spec, request.capacity).size
-    shm = SharedMemory(f"secondwind-{secrets.token_hex(6)}", create=True, size=size)
+    if available is not None and size > available:
+        raise ValueError(f"backup memory limit reached: {size / 1e6:.1f} MB needed, {available / 1e6:.1f} MB left")
+    shm, file = SharedMemory(PREFIX + secrets.token_hex(6), create=True, size=size), None
     try:
+        file = os.open(SHM / shm.name, os.O_RDWR)
+        # Held until the segment is closed or this process dies, and taken before the header is
+        # written. So a segment with a header and without a lock has lost its owner.
+        fcntl.flock(file, fcntl.LOCK_EX)
         # Reserve every page now. If /dev/shm were full, a later write would kill the worker with SIGBUS.
-        file = os.open(f"/dev/shm/{shm.name}", os.O_RDWR)
-        try:
-            os.posix_fallocate(file, 0, size)
-        finally:
-            os.close(file)
-        segment = Segment(shm)
+        os.posix_fallocate(file, 0, size)
+        segment = Segment(shm, file)
         segment.write_metadata(make_metadata(*request))
         return segment
     except BaseException:
-        shm.close()
         shm.unlink()
+        if file is not None:
+            os.close(file)
+        shm.close()
         raise
 
 
-def own_segments(commands, events):
+def remove_leftovers():
+    """Remove segments whose owner was killed together with its router.
+
+    The kernel drops a lock when its process dies, however it dies. Unlike a stored process ID
+    this cannot be confused by a reused ID, or by an owner in another container that shares
+    /dev/shm. Segments of other formats are left alone: their owners may not use locks.
+    """
+    for path in SHM.glob(PREFIX + "*"):
+        try:
+            file = os.open(path, os.O_RDONLY)
+        except OSError:
+            continue  # Just removed, or another user's.
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            header, age = os.pread(file, len(MAGIC), 0), time.time() - os.fstat(file).st_mtime
+            # Without a header it may be a segment that its owner is about to lock.
+            if header == MAGIC or (header.strip(b"\0") == b"" and age > UNFINISHED_AFTER):
+                path.unlink()
+        except OSError:
+            pass  # Locked, so its owner is alive.
+        finally:
+            os.close(file)
+
+
+def own_segments(commands, events, max_bytes=None):
     """Main loop of the owner process. When the router goes away, remove everything."""
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    for number in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(number, lambda *_: sys.exit(0))  # Clean up first, below.
+    if max_bytes is None:
+        filesystem = os.statvfs(SHM)
+        max_bytes = filesystem.f_blocks * filesystem.f_frsize // 2
     segments = {}
-
-    def free(name):
-        segment = segments.pop(name, None)
-        if segment is not None:
-            segment.close()
-            segment.shm.unlink()
-
     try:
+        remove_leftovers()
         while True:
             request = commands.recv()
             if isinstance(request, Free):
-                free(request.name)
+                segment = segments.pop(request.name, None)
+                if segment is not None:
+                    segment.shm.unlink()
                 events.send(None)
+                # Giving back hundreds of megabytes takes a while. The router need not wait for it.
+                if segment is not None:
+                    segment.close()
                 continue
             try:
-                segment = create_segment(request)
+                segment = create_segment(request, max_bytes - sum(each.shm.size for each in segments.values()))
             except (OSError, ValueError) as error:
                 events.send(Opened(None, str(error)))
             else:
@@ -142,8 +191,11 @@ def own_segments(commands, events):
     except (EOFError, BrokenPipeError):
         pass
     finally:
-        for name in list(segments):
-            free(name)
+        for number in (signal.SIGTERM, signal.SIGHUP):
+            signal.signal(number, signal.SIG_IGN)
+        for segment in segments.values():
+            segment.shm.unlink()  # Before closing, which drops the lock.
+            segment.close()
 
 
 def remove_orphan(name):
@@ -153,17 +205,24 @@ def remove_orphan(name):
     except FileNotFoundError:
         return
     shm.close()
-    shm.unlink()
+    try:
+        shm.unlink()
+    except FileNotFoundError:  # Another owner has just started and removed it as a leftover.
+        resource_tracker.unregister(shm._name, "shared_memory")
 
 
 class BackupProcess:
-    """The router's handle on the owner process."""
+    """The router's handle on the owner process.
 
-    def __init__(self):
+    All segments together may take `max_bytes`, by default half of /dev/shm. A chat that does
+    not fit is refused, with the reason, and goes on without a backup.
+    """
+
+    def __init__(self, max_bytes=None):
         context = multiprocessing.get_context("spawn")
         commands, self._commands = context.Pipe(duplex=False)
         self._events, events = context.Pipe(duplex=False)
-        self._process = context.Process(target=own_segments, args=(commands, events), daemon=True)
+        self._process = context.Process(target=own_segments, args=(commands, events, max_bytes), daemon=True)
         self._process.start()
         commands.close()
         events.close()
