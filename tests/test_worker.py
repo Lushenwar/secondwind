@@ -1,5 +1,7 @@
 """One worker with many chats, driven directly through its pipes."""
 import multiprocessing
+import os
+import signal
 from types import SimpleNamespace
 
 import pytest
@@ -57,8 +59,11 @@ def request(name, prompt, limit, stop_id=None):
 def test_sixteen_chats_of_different_lengths_are_written_together(worker, model):
     send, receive = worker
     chats = {f"c{n}": ([n + 1] * (3 * n + 1), 5 + 3 * n) for n in range(16)}
+    process, = multiprocessing.active_children()
+    os.kill(process.pid, signal.SIGSTOP)  # So that all requests are there at once, however slowly we send them.
     for name, (prompt, limit) in chats.items():
         send.send(request(name, prompt, limit))
+    os.kill(process.pid, signal.SIGCONT)
     replies, ends, order = finish(receive, chats)
     for name, (prompt, limit) in chats.items():
         assert replies[name] == run(model, prompt, limit)[0], name

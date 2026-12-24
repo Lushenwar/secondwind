@@ -39,7 +39,9 @@ class Worker:
         self.lock = new_lock()
         self.process = context.Process(target=child, args=(self.lock, events, what), daemon=True)
         self.process.start()
-        events.close()
+        self.held = events  # As long as we hold this end too, the pipe cannot close.
+        if not what.get("held"):
+            events.close()
         self.inbox, self.messages, self.ended = Inbox(self.events), [], False
 
     def read_until_ready(self):
@@ -65,13 +67,14 @@ def start():
         worker.process.join()
 
 
-def test_signal_comes_before_a_large_process_has_been_torn_down(start):
-    worker = start(mb=300)
+def test_signal_comes_before_the_pipe_of_a_large_process_closes(start):
+    worker = start(mb=300, held=True)
     worker.read_until_ready()
     watch = DeathWatch(worker.lock)
     os.kill(worker.process.pid, signal.SIGKILL)
     assert wait([watch], 5) == [watch] and watch.dead
-    assert not worker.inbox.read()[1]  # Still being torn down: 300 MB take tens of milliseconds.
+    assert not worker.inbox.read()[1]  # Not closed yet, so the signal came from the lock alone.
+    worker.held.close()
     assert wait([worker.events], 5)
     assert worker.inbox.read() == ([], True)
     worker.process.join(5)
