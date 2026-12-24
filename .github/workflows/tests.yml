@@ -17,4 +17,6 @@ jobs:
           python-version: "3.14"
           cache: pip
       - run: pip install -r requirements.txt
+      # CPUs round differently, and the runners do not all have the same one.
+      - run: lscpu | grep "Model name" && python -c "import torch; print(torch.backends.cpu.get_cpu_capability())"
       - run: python -m pytest -m "not real_weights" --durations=10
