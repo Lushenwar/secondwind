@@ -12,7 +12,7 @@ from secondwind.engine import Engine
 from secondwind.kv_copy import checksums, open_backup, save_all
 from secondwind.protocol import Cancel, Done, Failed, Ready, Started, Token
 
-MEMORY_PATIENCE = 2.0  # seconds to try again when GPU memory runs out, counted from a chat's arrival
+MEMORY_PATIENCE = 2.0  # seconds to try again when GPU memory runs out, counted from the first failure
 PASS_TOKENS = 32768  # padded prompt tokens in one pass, so that many long prompts cannot use up the memory
 
 
@@ -66,7 +66,7 @@ class Chat:
         self.index = len(request.logged)
         self.row = self.backup = None
         self.loaded = False  # whether its backup was loaded, or found to be of no use
-        self.arrived = time.monotonic()
+        self.no_memory_since = None
 
     @property
     def pending(self):
@@ -134,6 +134,8 @@ class Worker:
             budget -= len(chat.token_ids)
             try:
                 chat.row = self.engine.open(len(chat.request.prompt_ids) + chat.request.max_new_tokens - 1)
+                if not 0 <= min(chat.token_ids) <= max(chat.token_ids) < len(self.engine.model.model.embed_tokens.weight):
+                    raise ValueError("Unknown token ID")  # On a GPU, looking it up would break the whole process.
             except Exception as error:
                 if self.memory_may_come([chat], error):
                     break
@@ -158,27 +160,36 @@ class Worker:
         """Whether to try again. We take over before the dead worker's GPU memory has been freed."""
         if not isinstance(error, torch.OutOfMemoryError):
             return False
-        if time.monotonic() - max(chat.arrived for chat in chats) > MEMORY_PATIENCE:
+        now = time.monotonic()
+        for chat in chats:
+            chat.no_memory_since = chat.no_memory_since or now
+        if now - max(chat.no_memory_since for chat in chats) > MEMORY_PATIENCE:
             return False
         time.sleep(0.01)
         return True
 
-    def step(self, chats):
+    def step(self, chats, split=False):
         """One pass for these chats: process what is pending, save it, send one new token each."""
         if not chats:
             return
+        lengths = [chat.row.length for chat in chats]
         try:
             tokens = self.engine.forward([(chat.row, chat.pending) for chat in chats]).argmax(-1).tolist()
         except OSError:
             raise
         except Exception as error:
+            for chat, length in zip(chats, lengths):  # The pass may have worked, and only the argmax failed.
+                chat.row.length = length
             if self.memory_may_come(chats, error):
                 return  # No row has changed, so the next round does the same again.
             if len(chats) == 1:
                 return self.fail(chats[0], error)
             for chat in chats:  # Only the chat that causes the error may pay for it.
-                self.step([chat])
+                self.step([chat], split=True)
             return
+        if not split:  # After a split they stay out of patience, or every token would wait for memory again.
+            for chat in chats:
+                chat.no_memory_since = None
         # Sent only after the backup, so every token the user has seen can be restored.
         saving = [chat for chat in chats if chat.backup is not None]
         for chat, saved in zip(saving, save_all([(chat.backup, chat.token_ids, chat.row) for chat in saving])):
@@ -193,7 +204,14 @@ class Worker:
                 self.drop(chat)
                 self.events.send(Done(*chat.name, chat.index))
 
+    def check_model(self):
+        """Raise if nothing works any more, as on a GPU after a fatal error. Then we die and the chats move on."""
+        engine = Engine(self.engine.model)
+        engine.forward([(engine.open(1), [0])]).argmax(-1).tolist()
+
     def fail(self, chat, error):
+        if isinstance(error, RuntimeError) and not isinstance(error, torch.OutOfMemoryError):
+            self.check_model()  # Is it really the chat?
         self.drop(chat)
         # Kept short: a pipe delivers up to 4096 bytes whole or not at all, even if we freeze here.
         self.events.send(Failed(*chat.name, f"{type(error).__name__}: {error}"[:800]))

@@ -227,26 +227,42 @@ class BackupProcess:
         commands.close()
         events.close()
         self.pid = self._process.pid
+        self._unread = 0  # answers that nobody waited for
 
     def alive(self):
-        # The owner only speaks when spoken to, so anything to read here is end-of-file.
-        return not self._events.poll(0)
+        # The owner only speaks when spoken to, so anything else to read here is end-of-file.
+        try:
+            while self._unread and self._events.poll(0):
+                self._events.recv()
+                self._unread -= 1
+        except (EOFError, OSError):
+            return False
+        return bool(self._unread) or not self._events.poll(0)
+
+    def post(self, request):
+        """Send without waiting for the answer. Raise OSError if the owner is dead."""
+        self._commands.send(request)
+        self._unread += 1
 
     def call(self, request):
         """Return the owner's answer. Raise OSError if it is dead or does not answer in time."""
         try:
             self._commands.send(request)
-            if self._events.poll(REPLY_TIMEOUT):
+            while self._events.poll(REPLY_TIMEOUT):
+                if self._unread:
+                    self._events.recv()
+                    self._unread -= 1
+                    continue
                 return self._events.recv()
         except EOFError:
             pass
         raise BrokenPipeError("The backup process is gone")
 
-    def stop(self):
+    def stop(self, patience=REPLY_TIMEOUT):
         """Close the pipes, which tells a healthy owner to clean up and exit."""
         self._commands.close()
         self._events.close()
-        self._process.join(REPLY_TIMEOUT)
+        self._process.join(patience)
         if self._process.is_alive():
             self._process.kill()
             self._process.join()

@@ -31,6 +31,7 @@ MAX_FAILED_STARTS = 3
 RETRY_START = 60.0     # seconds until the next try, if a standby cannot start but the other worker is fine
 CHECK_EVERY = 0.1      # seconds between looks at the heartbeats
 REAP_EVERY = 0.005     # seconds between looks at workers that are dead but not gone
+REAP_PATIENCE = 5.0    # seconds until the slot of such a worker is used again all the same
 COMMAND_PIPE_SIZE = 1 << 20
 
 
@@ -117,7 +118,7 @@ class WorkerHandle:
         self.process.join(5)
         if self.process.is_alive():  # It closed its pipe without exiting, so it is useless.
             self.process.kill()
-            self.process.join()
+            self.process.join(5)  # Not forever: a process can hang in a GPU driver.
         return self.process.exitcode
 
 
@@ -178,6 +179,7 @@ class Chat(Reply):
         self.refused = False    # there was no room for a backup
         self.strikes = 0        # worker deaths since its last new token
         self.last_token_at = None
+        self.cancelled_before = ()  # what its worker had been told to cancel when it got this chat
         self.recovery = None    # set from a worker death until the next new token
         self.unread = deque()   # (number in order of arrival over all chats, token ID)
         self._router = router
@@ -281,7 +283,7 @@ class Router:
         self._tokenizer = tokenizer
         self._ids = itertools.count(1)
         self._arrivals = itertools.count()
-        self._failed_starts, self._failed_start_at = 0, 0.0
+        self._failed_starts, self._failed_start_at = [], 0.0  # The slots of the last starts, if all of them failed.
         self._streaming = False
         self._active = None      # The worker that gets the chats. It stays the active one while it lives.
         self._chats = {}         # Every chat that is not over, by request ID. Each is in one of three places:
@@ -334,11 +336,11 @@ class Router:
 
     def wait_ready(self):
         """Block until both workers are loaded and idle, which means that every chat is over."""
-        self._failed_starts = 0
+        self._failed_starts.clear()
         self._settle()
         while len(self.workers) < WORKERS or not all(worker.idle for worker in self.workers):
             self._step()
-            if self._failed_starts >= MAX_FAILED_STARTS:
+            if len(self._failed_starts) >= MAX_FAILED_STARTS:
                 raise ReplyFailed(f"{MAX_FAILED_STARTS} workers in a row died while starting")
 
     # --- What a user of the router calls ------------------------------------------------------
@@ -353,7 +355,7 @@ class Router:
         if request_id in self._chats:
             raise ValueError(f"There is already a chat with the ID {request_id}")
         if not any(worker.ready for worker in self.workers):
-            self._failed_starts = 0  # Whoever asks again gets new attempts to start.
+            self._failed_starts.clear()  # Whoever asks again gets new attempts to start.
         chat = self._chats[request_id] = Chat(self, user, request_id, prompt_ids, max_new_tokens, stop_id)
         self._queue.add(chat)
         self._advance()
@@ -459,8 +461,8 @@ class Router:
                 break
             if self._dying:
                 self._reap_dying()
-                if not self._dying:
-                    self._advance()  # Its slot is free now, and nobody else may come by to fill it.
+                if self._free_slots():
+                    self._advance()  # Nobody else may come by to fill it.
         # The standby has little to say. It must not go unheard because the active one always talks.
         worker = min((worker for worker in self.workers if worker.messages or worker.dead),
                      key=lambda worker: worker is self._active)
@@ -470,7 +472,8 @@ class Router:
             return worker, None
         message = worker.messages.popleft()
         if isinstance(message, Ready):
-            worker.ready, worker.spec, self._failed_starts = True, message.spec, 0
+            worker.ready, worker.spec = True, message.spec
+            self._failed_starts.clear()
             worker.watch = DeathWatch(worker.lock)
             self._notify(f"worker {worker.pid} is ready")
         return worker, message
@@ -483,6 +486,11 @@ class Router:
         if chat is None or not chat.is_current(message):
             self.dropped += not isinstance(message, Started)
         elif isinstance(message, Started):
+            # Messages keep their order, so nothing more comes from chats that were cancelled before this one was sent.
+            for name, attempt in chat.cancelled_before:
+                if worker.cancelled.get(name) == attempt:
+                    del worker.cancelled[name]
+            chat.cancelled_before = ()
             recovery = chat.recovery
             if recovery is not None:
                 recovery.started_at = now
@@ -581,6 +589,7 @@ class Router:
         """Put the chat on board. The caller flushes the worker's pipe."""
         # If its ID was used before, late tokens of that chat must not look like this one's.
         chat.attempt = max(chat.attempt, worker.cancelled.pop(chat.request_id, 0))
+        chat.cancelled_before = list(worker.cancelled.items())
         if worker.idle:
             worker.busy_since = time.monotonic()
         request = chat.next_request(self._open_backup(chat, worker))
@@ -613,7 +622,7 @@ class Router:
     def _free_backup(self, chat):
         if chat.backup is not None:
             try:
-                self._backup.call(Free(chat.backup))
+                self._backup.post(Free(chat.backup))  # Nobody waits for it: the other chats are being written.
             except OSError:
                 self._replace_backup()
             chat.backup = None
@@ -621,7 +630,7 @@ class Router:
     def _replace_backup(self):
         """The owner died, so its segments can no longer be trusted to be managed. Drop them all."""
         self._notify(f"backup process {self._backup.pid} died")
-        self._backup.stop()
+        self._backup.stop(patience=0)
         for chat in self._chats.values():
             if chat.backup is not None:
                 remove_orphan(chat.backup)
@@ -680,10 +689,13 @@ class Router:
         self._dying.append((worker, death))
         self._reap_dying()
         if worker.ready:
-            self._failed_starts = 0
+            self._failed_starts.clear()
         else:
-            self._failed_starts, self._failed_start_at = self._failed_starts + 1, time.monotonic()
-            if self._failed_starts >= MAX_FAILED_STARTS and not any(worker.ready for worker in self.workers):
+            self._failed_starts.append(worker.slot)
+            self._failed_start_at = time.monotonic()
+            # A worker that is still loading may take the chats, unless its slot has failed too.
+            if len(self._failed_starts) >= MAX_FAILED_STARTS and not any(
+                    other.ready or other.slot not in self._failed_starts for other in self.workers):
                 for chat in list(self._chats.values()):
                     self._end(chat, f"{MAX_FAILED_STARTS} workers in a row died while starting")
         return death
@@ -696,11 +708,16 @@ class Router:
                 self._dying.remove((worker, death))
                 self._notify(f"worker {worker.pid} died (exit code {death.exitcode})")
 
+    def _free_slots(self):
+        """The slot of a dying worker is not free yet, and neither is its GPU memory. But it may hang there forever."""
+        now = time.monotonic()
+        taken = {worker.slot for worker in self.workers}
+        taken |= {worker.slot for worker, death in self._dying if now - death.detected_at < REAP_PATIENCE}
+        return sorted(set(range(WORKERS)) - taken)
+
     def _refill(self):
         """Start a worker in every empty slot. A slot keeps its load function, and so its GPU."""
-        if self._failed_starts >= MAX_FAILED_STARTS and time.monotonic() - self._failed_start_at < RETRY_START:
+        if len(self._failed_starts) >= MAX_FAILED_STARTS and time.monotonic() - self._failed_start_at < RETRY_START:
             return
-        # The slot of a dying worker is not free yet, and neither is its GPU memory.
-        taken = {worker.slot for worker in self.workers} | {worker.slot for worker, _ in self._dying}
-        for slot in sorted(set(range(WORKERS)) - taken):
+        for slot in self._free_slots():
             self.workers.append(WorkerHandle(self._target, self._loads[slot], slot))

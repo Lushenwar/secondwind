@@ -173,3 +173,14 @@ def test_a_short_chat_writes_again_before_long_backups_are_loaded(monkeypatch):
     for number, length in enumerate([4, 6, 40, 50]):
         tokens = [message.token_id for message in sent if isinstance(message, Token) and message.request_id == f"c{number}"]
         assert tokens == run(model, [number + 1] * length, 5)[0]
+
+
+def test_an_unknown_token_id_never_reaches_the_model(monkeypatch):
+    """On a GPU it would end the worker, and then the next one, with all their chats."""
+    model, sent, seen = make_varied_model(), [], []
+    monkeypatch.setattr(model.model.embed_tokens, "forward", lambda ids: seen.append(ids))
+    worker = Worker(model, None, None, SimpleNamespace(send=sent.append))
+    worker.chats = [Chat(request("large", [1, len(model.model.embed_tokens.weight)], 5)), Chat(request("negative", [-1], 5))]
+    worker.start_chats()
+    assert [message.request_id for message in sent if isinstance(message, Failed) and "token ID" in message.reason] == ["large", "negative"]
+    assert not seen and not worker.chats
