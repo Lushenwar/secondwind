@@ -26,7 +26,9 @@ import time
 from multiprocessing.sharedctypes import RawArray
 
 PROCESS_SHARED = ROBUST = 1  # PTHREAD_PROCESS_SHARED, PTHREAD_MUTEX_ROBUST
-LOOK_UP_EVERY = 1.0          # seconds until a waiting thread checks whether it was told to stop
+# Seconds until a waiting thread looks at the lock again by itself. On Modal, which runs gVisor, the
+# mark always came about 1 ms after the kill, but in 18 of 48 crashes the waiter was not woken.
+LOOK_UP_EVERY = 0.005
 
 libc = ctypes.CDLL(None, use_errno=True)
 

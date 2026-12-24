@@ -1,4 +1,5 @@
 """The early death signal: it comes before the pipe closes, never for a living worker, and loses no message."""
+import ctypes
 import multiprocessing
 import os
 import signal
@@ -9,6 +10,7 @@ from multiprocessing.connection import wait
 
 import pytest
 
+from secondwind import deathwatch
 from secondwind.deathwatch import DeathWatch, Inbox, hold, new_lock
 
 context = multiprocessing.get_context("spawn")
@@ -177,3 +179,26 @@ def test_only_the_main_thread_may_hold_the_lock():
     thread.start()
     thread.join()
     assert len(errors) == 1
+
+
+def test_a_lost_wake_up_costs_milliseconds(monkeypatch):
+    """gVisor, which Modal uses, marks the lock at once but sometimes does not wake the thread that waits for it."""
+    original = deathwatch.libc.pthread_mutex_timedlock
+
+    def deaf(lock, until):
+        """Like the real call when nobody wakes it: the mark is seen only by asking again."""
+        until = until._obj
+        time.sleep(max(0, until.seconds + until.nanoseconds / 1e9 - time.time()))
+        return original(lock, ctypes.byref(deathwatch.Timespec(0, 0)))
+
+    worker = Worker()
+    worker.read_until_ready()
+    monkeypatch.setattr(deathwatch.libc, "pthread_mutex_timedlock", deaf)
+    watch = DeathWatch(worker.lock)
+    time.sleep(0.1)
+    start = time.monotonic()
+    os.kill(worker.process.pid, signal.SIGKILL)
+    assert wait([watch], timeout=5) and watch.dead
+    assert time.monotonic() - start < 0.2
+    watch.close()
+    worker.process.join()

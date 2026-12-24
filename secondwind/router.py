@@ -1,10 +1,10 @@
 """Streams many replies from one worker and moves them all to a second one if it is killed or stuck.
 
-A dead worker is noticed because its pipe closes. A stuck one is noticed by its heartbeat and
-then killed, so from there on it is an ordinary death. Known limit: if the router itself
-dies, the logs and the replies are lost.
+A dead worker is noticed because the kernel marks the lock of its main thread, or at the latest when
+its pipe closes. A stuck one is noticed by its heartbeat and then killed, so from there on it is an
+ordinary death. Known limit: if the router itself dies, the logs and the replies are lost.
 
-There are no threads: whoever reads a chat moves all of them forward.
+There are no threads but one that waits for each worker's lock: whoever reads a chat moves all of them forward.
 """
 import fcntl
 import itertools
@@ -19,6 +19,7 @@ from multiprocessing.reduction import ForkingPickler
 
 from secondwind import heartbeat
 from secondwind.backup import BackupProcess, Free, Open, remove_orphan
+from secondwind.deathwatch import DeathWatch, Inbox, new_lock
 from secondwind.detokenizer import IncrementalDecoder
 from secondwind.protocol import KV_POSITIONS, MAX_CHATS, Cancel, Done, Failed, Ready, Reply, Started, Token
 from secondwind.worker import serve
@@ -29,6 +30,7 @@ SUSPECT = 2            # from this many on, a chat is sent only when nobody else
 MAX_FAILED_STARTS = 3
 RETRY_START = 60.0     # seconds until the next try, if a standby cannot start but the other worker is fine
 CHECK_EVERY = 0.1      # seconds between looks at the heartbeats
+REAP_EVERY = 0.005     # seconds between looks at workers that are dead but not gone
 COMMAND_PIPE_SIZE = 1 << 20
 
 
@@ -50,8 +52,11 @@ class WorkerHandle:
         fcntl.fcntl(self.commands.fileno(), fcntl.F_SETPIPE_SZ, COMMAND_PIPE_SIZE)
         os.set_blocking(self.commands.fileno(), False)
         self.unsent = bytearray()
-        self.heartbeat = heartbeat.new_heartbeat()
-        self.process = context.Process(target=target, args=(load, commands, events, self.heartbeat), daemon=True)
+        self.heartbeat, self.lock = heartbeat.new_heartbeat(), new_lock()
+        self.watch = None  # from Ready on, when the worker holds its lock
+        self.inbox, self.messages, self.dead = Inbox(self.events), deque(), False
+        self.process = context.Process(target=target, daemon=True,
+                                       args=(load, commands, events, self.heartbeat, self.lock))
         self.process.start()
         # Only the worker may hold these ends, or its death would not close the pipe.
         commands.close()
@@ -70,7 +75,19 @@ class WorkerHandle:
 
     def usable(self):
         """Whether chats may be sent to it. A death that was not reported yet counts already."""
-        return self.ready and not self.stuck and self.process.is_alive()
+        return self.ready and not self.stuck and not self.watch.dead and self.process.is_alive()
+
+    @property
+    def signs(self):
+        """What to wait for: a message, the end of the pipe, or the early sign of a death."""
+        return [self.events] if self.watch is None else [self.events, self.watch]
+
+    def read(self):
+        """Take in what has arrived. In this order: once it is dead, everything it ever sent is in the pipe."""
+        dead = self.watch is not None and self.watch.dead
+        messages, ended = self.inbox.read()
+        self.messages += messages
+        self.dead = dead or ended
 
     def queue(self, message):
         """Add a message in the format that Connection.recv reads. `flush` sends it."""
@@ -89,7 +106,12 @@ class WorkerHandle:
             self.unsent.clear()  # It is dead. Its event pipe reports that next.
 
     def reap(self):
-        """Release a dead worker and return its exit code (-9 after SIGKILL)."""
+        """Release a dead worker and return its exit code (-9 after SIGKILL).
+
+        Only now may this handle go: until the process is gone, it may write to the shared heartbeat.
+        """
+        if self.watch is not None:
+            self.watch.close()
         self.commands.close()
         self.events.close()
         self.process.join(5)
@@ -265,6 +287,7 @@ class Router:
         self._queue = FairQueue()  # waiting for its first worker,
         self._recovering = []    # without a new token since its worker died (and maybe on board again),
         self.workers = []        # or on board of a worker, in worker.chats.
+        self._dying = []         # (worker, its Death): dead for sure, but the kernel is still taking it apart
         self.deaths = []
         self.dropped = 0
         self._backup = self._start_backup() if backup else None
@@ -284,6 +307,9 @@ class Router:
             worker.reap()
             worker.chats.clear()
         self.workers.clear()
+        for worker, death in self._dying:
+            death.exitcode = worker.reap()
+        self._dying.clear()
         self._active = None
         for chat in list(self._chats.values()):
             chat.worker = None
@@ -383,7 +409,8 @@ class Router:
         """Handle what already arrived, without waiting."""
         self._kill_stuck_workers()
         until = time.monotonic() + CHECK_EVERY  # A fast worker could keep this going for long.
-        while wait([worker.events for worker in self.workers], timeout=0):
+        while (any(worker.messages or worker.dead for worker in self.workers)
+               or wait([sign for worker in self.workers for sign in worker.signs], timeout=0)):
             self._step()
             if time.monotonic() > until:
                 break
@@ -406,6 +433,7 @@ class Router:
         if self._closed:
             raise ReplyFailed("The router was closed")
         self._send_recovering()
+        self._reap_dying()
         if not self._recovering:
             self._admit()
         if not self._recovering or self._active is None:
@@ -418,23 +446,31 @@ class Router:
         while True:
             for worker in self.workers:
                 worker.flush()
-            waiting = any(worker.unsent for worker in self.workers)  # For room in a pipe.
-            ready = wait([worker.events for worker in self.workers], timeout=0.005 if waiting else CHECK_EVERY)
+            unread = any(worker.messages or worker.dead for worker in self.workers)
+            waiting = self._dying or any(worker.unsent for worker in self.workers)  # For room in a pipe.
+            ready = wait([sign for worker in self.workers for sign in worker.signs],
+                         timeout=0 if unread else REAP_EVERY if waiting else CHECK_EVERY)
             self._kill_stuck_workers()
-            if ready:
+            for worker in self.workers:
+                if not worker.dead and any(sign in ready for sign in worker.signs):
+                    worker.read()
+            if any(worker.messages or worker.dead for worker in self.workers):
                 break
+            if self._dying:
+                self._reap_dying()
+                if not self._dying:
+                    self._advance()  # Its slot is free now, and nobody else may come by to fill it.
         # The standby has little to say. It must not go unheard because the active one always talks.
-        worker = min((worker for worker in self.workers if worker.events in ready),
+        worker = min((worker for worker in self.workers if worker.messages or worker.dead),
                      key=lambda worker: worker is self._active)
-        try:
-            message = worker.events.recv()
-        except (EOFError, OSError):
-            # The pipe closes when the process dies. A half-sent message also ends here:
-            # recv never returns a message it did not receive in full.
+        if not worker.messages:
+            # Dead, and everything it sent has been handled. Half a message stays in the inbox unread.
             self.workers.remove(worker)
             return worker, None
+        message = worker.messages.popleft()
         if isinstance(message, Ready):
             worker.ready, worker.spec, self._failed_starts = True, message.spec, 0
+            worker.watch = DeathWatch(worker.lock)
             self._notify(f"worker {worker.pid} is ready")
         return worker, message
 
@@ -612,7 +648,7 @@ class Router:
                     self._notify(f"worker {worker.pid} {worker.stuck}, killing it")
 
     def _bury(self, worker):
-        """Move the chats of a dead worker to the other one, then clean up.
+        """Move the chats of a dead worker to the other one. `_reap_dying` cleans up later.
 
         Until the chats are sent, everything here is part of the pause that users see.
         """
@@ -640,8 +676,8 @@ class Router:
 
         for chat, error in over:
             self._end(chat, error)
-        death.exitcode = worker.reap()
-        self._notify(f"worker {worker.pid} died (exit code {death.exitcode})")
+        self._dying.append((worker, death))
+        self._reap_dying()
         if worker.ready:
             self._failed_starts = 0
         else:
@@ -651,9 +687,19 @@ class Router:
                     self._end(chat, f"{MAX_FAILED_STARTS} workers in a row died while starting")
         return death
 
+    def _reap_dying(self):
+        """Collect exit codes without waiting: taking a process apart may take longer than the whole recovery."""
+        for worker, death in list(self._dying):
+            if worker.process.exitcode is not None:
+                death.exitcode = worker.reap()
+                self._dying.remove((worker, death))
+                self._notify(f"worker {worker.pid} died (exit code {death.exitcode})")
+
     def _refill(self):
         """Start a worker in every empty slot. A slot keeps its load function, and so its GPU."""
         if self._failed_starts >= MAX_FAILED_STARTS and time.monotonic() - self._failed_start_at < RETRY_START:
             return
-        for slot in sorted(set(range(WORKERS)) - {worker.slot for worker in self.workers}):
+        # The slot of a dying worker is not free yet, and neither is its GPU memory.
+        taken = {worker.slot for worker in self.workers} | {worker.slot for worker, _ in self._dying}
+        for slot in sorted(set(range(WORKERS)) - taken):
             self.workers.append(WorkerHandle(self._target, self._loads[slot], slot))

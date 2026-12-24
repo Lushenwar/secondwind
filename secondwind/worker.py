@@ -1,21 +1,26 @@
 """A worker process: loads the model, then writes many chats at once."""
 import os
 import signal
+import time
 
 import torch
 
 from secondwind import heartbeat as heartbeats
 from secondwind.cpu import configure_cpu
+from secondwind.deathwatch import hold
 from secondwind.engine import Engine
 from secondwind.kv_copy import checksums, open_backup, save_all
 from secondwind.protocol import Cancel, Done, Failed, Ready, Started, Token
 
+MEMORY_PATIENCE = 2.0  # seconds to try again when GPU memory runs out, counted from a chat's arrival
 PASS_TOKENS = 32768  # padded prompt tokens in one pass, so that many long prompts cannot use up the memory
 
 
-def serve(load, commands, events, heartbeat):
-    """Run until the router closes the command pipe. `load` returns the model."""
+def serve(load, commands, events, heartbeat, lock=None):
+    """Run until the router closes the command pipe. `load` returns the model. `lock` tells the router of our death."""
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl+C is for the router, which then stops us.
+    if lock is not None:
+        hold(lock)  # Before Ready, which tells the router that it can watch the lock.
     heartbeats.start_beating(heartbeat)
     configure_cpu()
     model = load()
@@ -60,6 +65,7 @@ class Chat:
         self.token_ids = request.prompt_ids + request.logged
         self.index = len(request.logged)
         self.row = self.backup = None
+        self.arrived = time.monotonic()
 
     @property
     def pending(self):
@@ -123,6 +129,8 @@ class Worker:
             try:
                 chat.row = self.engine.open(len(chat.request.prompt_ids) + chat.request.max_new_tokens - 1)
             except Exception as error:
+                if self.memory_may_come([chat], error):
+                    break
                 self.fail(chat, error)
             else:
                 opened.append(chat)
@@ -137,6 +145,15 @@ class Worker:
             else:
                 self.events.send(Started(*chat.name, restored, note))
 
+    def memory_may_come(self, chats, error):
+        """Whether to try again. We take over before the dead worker's GPU memory has been freed."""
+        if not isinstance(error, torch.OutOfMemoryError):
+            return False
+        if time.monotonic() - max(chat.arrived for chat in chats) > MEMORY_PATIENCE:
+            return False
+        time.sleep(0.01)
+        return True
+
     def step(self, chats):
         """One pass for these chats: process what is pending, save it, send one new token each."""
         if not chats:
@@ -146,6 +163,8 @@ class Worker:
         except OSError:
             raise
         except Exception as error:
+            if self.memory_may_come(chats, error):
+                return  # No row has changed, so the next round does the same again.
             if len(chats) == 1:
                 return self.fail(chats[0], error)
             for chat in chats:  # Only the chat that causes the error may pay for it.
