@@ -35,3 +35,7 @@ def test_complete_at_the_limit_or_stop_token():
     assert reply.complete
     with pytest.raises(RuntimeError):
         reply.accept(Token("r", 1, 2, 5))
+
+
+def test_capacity_leaves_out_the_last_token():
+    assert make_reply().capacity == 4  # Two prompt tokens and three new ones; the third is never processed.
