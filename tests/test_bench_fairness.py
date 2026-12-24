@@ -116,12 +116,8 @@ def test_new_one_chat_runs_are_not_mixed_with_those_before_early_detection(tmp_p
         (tmp_path / path.name).write_text(path.read_text())
     key = "0.5B", "bfloat16", "L4", 1
     before = len(report.load_runs(tmp_path)[key]["crashes"])
-    run = json.loads((report.RUNS / "l4-bf16-1.json").read_text())
-    run["commit"] = "bf8a31c00000"
-    for row in run["crashes"]:
-        row["pause_ms"] -= row["detect_ms"] - 1
-        row["detect_ms"] = 1
-    (tmp_path / "l4-bf16-new.json").write_text(json.dumps(run))
+    run = json.loads((report.RUNS / "before-batching" / "l4-bf16-1.json").read_text())
+    (tmp_path / "l4-bf16-old.json").write_text(json.dumps(run))
     try:
         setups = report.load_runs(tmp_path)
     except SystemExit:

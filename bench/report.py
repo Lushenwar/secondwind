@@ -168,7 +168,7 @@ def chart(title, subtitle, panels):
 def random_kill_totals(folder=RUNS, many=False):
     """{(is bf16, has backup): [kills, replies changed, logit gaps where they changed, replies]}, for one chat or for many."""
     totals = defaultdict(lambda: [0, 0, [], 0])
-    for path in sorted(folder.glob("kills-*.json")):
+    for path in sorted(folder.glob("kills*.json")):
         run = json.loads(path.read_text(encoding="utf-8"))
         if run["exit_code"] or not run["complete"] or run["wrong"] or run["other_exits"]:
             raise SystemExit(f"{path.name} did not pass")
@@ -373,36 +373,94 @@ def many_chart(many):
     return "\n".join(out) + "\n"
 
 
+def pause_grid(many):
+    """The worst chat of a crash, for every setup with more than one number of chats."""
+    keys = sorted((key for key in many if len(chat_counts(many[key])) > 1), key=lambda key: (key[1], order(key[0])))
+    kind = {"float32": "fp32", "bfloat16": "bf16"}
+    lines = ["| tokens in each chat | chats | " + " | ".join(f"{kind[dtype]}, {mode}" for dtype in ("bfloat16", "float32") for mode in MODES) + " |",
+             "|---:|---:|" + "---:|" * 4]
+    for lengths_of in sorted({key[1] for key in keys}):
+        setups = {key[0][1]: many[key] for key in keys if key[1] == lengths_of}
+        for chats in sorted({chats for setup in setups.values() for chats in chat_counts(setup)}):
+            cells = []
+            for dtype in ("bfloat16", "float32"):
+                for mode in MODES:
+                    known = dtype in setups and of_kind(setups[dtype]["crashes"], chats, mode)
+                    cells.append("{1:.0f} ({2:.0f})".format(*many_pauses(setups[dtype], chats, mode)) if known else "-")
+            lines.append(f"| {' / '.join(f'{length:,}' for length in lengths_of)} | {chats} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def changed_totals(many):
+    """Replies changed, over all lengths and numbers of chats: {(dtype, kind, mode): [replies, changed]}"""
+    totals = defaultdict(lambda: [0, 0])
+    for key, setup in many.items():
+        for label, count in setup["compared"].items():
+            kind, _, mode = label.split()
+            totals[key[0][1], kind, mode][0] += count
+        for row in setup["changes"]:
+            totals[key[0][1], row["kind"], row["mode"]][1] += 1
+    return totals
+
+
+def changed_grid(many):
+    totals = changed_totals(many)
+    lines = ["| replies that changed | bf16, reread | bf16, backup | fp32, reread | fp32, backup |", "|---|" + "---:|" * 4]
+    for kind, text in (("batching", "written with other chats, against alone"), ("repeat", "written with the same chats again, no crash"),
+                       ("recovery", "after a crash, against no crash")):
+        cells = [totals[dtype, kind, mode] for dtype in ("bfloat16", "float32") for mode in MODES]
+        lines.append(f"| {text} | " + " | ".join(f"{changed} of {count}" if count else "-" for count, changed in cells) + " |")
+    return "\n".join(lines)
+
+
 def many_block(many, folder=RUNS):
     """For README.md. Every sentence states a number, so it stays true whatever the runs say."""
     lines = ["![Longest silence after a crash against the number of chats](results/many.svg)", "",
              "All chats are being written when their worker is killed. The pause here is the longest time a chat gets no token from then "
-             "on. Chats of one crash wait for each other, so the crashes are the samples, not the chats.", ""]
+             "on. The table shows the worst chat of a crash in milliseconds: the median over the crashes, and the highest in brackets.", "",
+             pause_grid(many), ""]
     for key in sorted(many, key=many_order):
         setup = many[key]
         least, most = chat_counts(setup)[0], chat_counts(setup)[-1]
         pause = {mode: many_pauses(setup, most, mode) for mode in MODES}
         alone, together = many_speed(setup, least, "backup"), many_speed(setup, most, "backup")
         loss = 100 * (1 - together / many_speed(setup, most, "reread"))
-        text = (f"**{many_name(key)}.** With {most} chats, the median chat paused for {pause['backup'][0]:.0f} ms with the backup and "
-                f"{pause['reread'][0]:.0f} ms with rereading, and the worst chat of a crash for {pause['backup'][1]:.0f} ms and "
-                f"{pause['reread'][1]:.0f} ms. While writing, {most} chats together get {together:.0f} tokens per second with the backup")
+        memory = max(row["backup_mb"] for row in of_kind(setup["memory"], most, "backup"))
+        repeats = sorted({len(of_kind(setup["crashes"], chats, mode)) for chats in chat_counts(setup) for mode in MODES})
+        text = (f"- **{many_name(key)}** ({' to '.join(map(str, repeats))} crashes per number): with {most} chats, the median chat paused for "
+                f"{pause['backup'][0]:.0f} ms with the backup and {pause['reread'][0]:.0f} ms with rereading. While writing, {most} chats "
+                f"together get {together:.0f} tokens per second with the backup")
         if most > least:
             text += f", against {alone:.0f} for {'one chat' if least == 1 else f'{least} chats'}"
-        text += f". That is {abs(loss):.1f}% {'less' if loss >= 0 else 'more'} than without the backup."
+        text += f". That is {abs(loss):.1f}% {'less' if loss >= 0 else 'more'} than without the backup. The backups take {memory:.0f} MB."
         if setup["trials_left"]:
             text += f" {setup['trials_left']} planned trials did not fit in the time."
-        lines += [text, "", many_table(setup), ""]
+        lines.append(text)
+    for key in sorted(many, key=many_order):
         if len(key[1]) > 1:
-            lines += ["By chat length:", "", stage_table(setup, key[1]), ""]
-    lines += ["What changed a reply, in the first 40 tokens. No reply lost or repeated a token:", "", changed_table(many)]
+            lines += ["", f"**By chat length**, {many_name(key)}. Short chats go first, but with rereading they are stopped again while the "
+                      "long ones are read:", "", stage_table(many[key], key[1])]
+    lines += ["", "**What changed a reply**, in its first 40 tokens. No reply lost or repeated a token. In bf16, the result depends on which "
+              "prompts are read in one pass, so even without a crash two runs can differ:", "", changed_grid(many)]
     if random_kill_totals(folder, many=True):
-        lines += ["", "Random kills with up to 16 chats at once, against one chat alone. Batching changes bf16 replies too, so not every "
-                  "change here comes from the kill:", "", kill_table(folder, many=True)]
+        lines += ["", "**Random kills** with up to 16 chats at once, against each chat alone. Writing chats together changes bf16 replies too, so "
+                  "not every change here comes from the kill:", "", kill_table(folder, many=True)]
     return "\n".join(lines)
 
 
-def headline_block(setups):
+def many_headline(many):
+    """The fullest worker with the longest chats, in bf16."""
+    keys = [key for key in many if key[0][1] == "bfloat16" and len(key[1]) == 1]
+    if not keys:
+        return []
+    key = max(keys, key=lambda key: key[1])
+    chats = chat_counts(many[key])[-1]
+    pause = {mode: many_pauses(many[key], chats, mode)[1] for mode in MODES}
+    return [f"**With {chats} chats of {key[1][0]:,} tokens in bf16 on an NVIDIA L4, a crash pauses the worst chat for {pause['backup']:.0f} ms "
+            f"instead of {pause['reread']:.0f} ms.** All {chats} go on with the other worker.", ""]
+
+
+def headline_block(setups, many=()):
     """The bf16 result, because that is how the model is stored and normally run."""
     setup, length = setups["0.5B", "bfloat16", "L4", 1], 16000
     pause = {mode: statistics.median(pauses(setup, length, mode)) for mode in MODES}
@@ -412,9 +470,10 @@ def headline_block(setups):
     speed = statistics.median(row["tokens_per_s"] for row in setup["speeds"])
     short = [size for size in lengths(setup) if size < wins_from(setup)]
     return "\n".join([
-        f"**With a {length:,}-token chat in bf16 on an NVIDIA L4, a crash pauses the reply for {pause['backup']:.0f} ms instead of "
+        *many_headline(many),
+        f"**With one {length:,}-token chat, it is {pause['backup']:.0f} ms instead of "
         f"{pause['reread']:.0f} ms.** Without a backup, the next worker has to reread the whole chat. With "
-        "one, it loads the model's KV cache, its memory of the chat, and goes on. This is one chat alone on the worker.", "",
+        "one, it loads the model's KV cache, its memory of the chat, and goes on.", "",
         f"**The backup also keeps the reply the same.** After random kills of one chat in bf16, rereading changed {changed} of {kills} replies. "
         f"The backup changed {safe_changed} of {safe_kills}. bf16 numbers are coarse, and rereading does the same sums in one big batch "
         "instead of token by token, so the last digits round differently. When two next tokens are almost tied, that can pick the other "
@@ -469,7 +528,7 @@ def replace_block(text, label, block):
 
 def build(folder=RUNS):
     """Return every generated file as {path: text}, README included."""
-    setups = load_runs(folder)
+    setups, many = load_runs(folder), load_many(folder)
     small, results = ("0.5B", "bfloat16", "L4", 1), ROOT / "results"
     tables = "\n".join(full_table(key, setups[key]) for key in sorted(setups, key=order))
     files = {
@@ -484,9 +543,8 @@ def build(folder=RUNS):
                                     [("One L4, shared by both workers", setups[small]), ("Two L4s, one worker each", setups["0.5B", "bfloat16", "L4", 2]),
                                      ("One A100", setups["0.5B", "bfloat16", "A100", 1])]),
         ROOT / "README.md": replace_block(replace_block((ROOT / "README.md").read_text(encoding="utf-8"), "headline",
-                                                        headline_block(setups)), "results", readme_block(setups)),
+                                                        headline_block(setups, many)), "results", readme_block(setups)),
     }
-    many = load_many(folder)
     if many:
         files[results / "summary.md"] += "\n" + many_summary(many)
         files[results / "many.svg"] = many_chart(many)

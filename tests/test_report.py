@@ -98,3 +98,9 @@ def test_many_chat_tables_chart_and_readme_part(tmp_path):
 def test_without_many_chat_runs_nothing_new_is_written():
     if not report.load_many():
         assert {path.name for path in report.build()} == {"summary.md", "main.svg", "sizes.svg", "gpus.svg", "README.md"}
+
+
+def test_every_saved_kill_run_is_counted():
+    saved = [json.loads(path.read_text()) for path in report.RUNS.glob("*.json") if not path.name.startswith("smoke")]
+    kills = sum(run["sigkills"] for run in saved if run.get("step") == "gpu_kills")
+    assert kills == sum(row[0] for many in (False, True) for row in report.random_kill_totals(many=many).values())

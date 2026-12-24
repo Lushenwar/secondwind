@@ -5,8 +5,8 @@ In reread mode one forward pass both rereads the chat and gives the next token, 
 
 | model and GPU | backup clearly wins from | pause at 16,000 tokens: reread | backup | noticing the crash, in each pause |
 |---|---:|---:|---:|---:|
-| 0.5B, fp32, one L4 | 1,000 tokens | 3470 ms | 342 ms | 159 ms |
-| 0.5B, bf16, one L4 | 4,000 tokens | 812 ms | 245 ms | 154 ms |
+| 0.5B, fp32, one L4 | 1,000 tokens | 3329 ms | 148 ms | 1 ms |
+| 0.5B, bf16, one L4 | 4,000 tokens | 661 ms | 93 ms | 1 ms |
 | 1.5B, fp32, one L4 | 250 tokens | 7720 ms | 507 ms | 158 ms |
 | 1.5B, bf16, one L4 | 2,000 tokens | 1864 ms | 346 ms | 172 ms |
 | 3B, bf16, one L4 | 1,000 tokens | 3204 ms | 400 ms | 165 ms |
@@ -17,49 +17,49 @@ In reread mode one forward pass both rereads the chat and gives the next token, 
 
 ### 0.5B, fp32, one L4
 
-4 runs (l4-fp32-1.json, l4-fp32-2.json, l4-fp32-3.json, l4-fp32-4.json), commit 67bdb63e8155. 320 crashes, 0 replies changed.
+4 runs (one-fp32-21.json, one-fp32-22.json, one-fp32-23.json, one-fp32-24.json), commit 15c4f9df95a2. 320 crashes, 0 replies changed.
 
 | tokens | mode | n | pause ms, median (min-max) | detect | restore or reread | first new token | tokens/s | first token of a chat, ms | backup MB |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 60 | reread | 20 | 189 (174-208) | 157 | 32 | same pass | 36.1 | 31 | - |
-| 60 | backup | 20 | 195 (178-230) | 159 | 7 | 29 | 35.4 | 37 | 1.5 |
-| 250 | reread | 20 | 195 (182-225) | 159 | 36 | same pass | 36.1 | 32 | - |
-| 250 | backup | 20 | 201 (182-248) | 162 | 7 | 29 | 36.0 | 38 | 6.2 |
-| 500 | reread | 20 | 213 (197-269) | 164 | 49 | same pass | 36.4 | 47 | - |
-| 500 | backup | 20 | 196 (181-225) | 157 | 9 | 29 | 36.0 | 55 | 12.3 |
-| 1000 | reread | 20 | 259 (239-290) | 158 | 101 | same pass | 36.4 | 96 | - |
-| 1000 | backup | 20 | 193 (183-228) | 153 | 11 | 29 | 36.1 | 109 | 24.6 |
-| 2000 | reread | 20 | 382 (363-402) | 157 | 223 | same pass | 35.6 | 215 | - |
-| 2000 | backup | 20 | 208 (189-232) | 155 | 20 | 29 | 35.3 | 235 | 49.2 |
-| 4000 | reread | 20 | 646 (637-679) | 161 | 488 | same pass | 35.6 | 484 | - |
-| 4000 | backup | 20 | 222 (207-242) | 158 | 34 | 29 | 35.5 | 510 | 98.4 |
-| 8000 | reread | 20 | 1417 (1367-1464) | 164 | 1254 | same pass | 24.9 | 1246 | - |
-| 8000 | backup | 20 | 257 (245-296) | 159 | 54 | 43 | 24.9 | 1298 | 196.7 |
-| 16000 | reread | 20 | 3470 (3419-3561) | 160 | 3309 | same pass | 14.4 | 3261 | - |
-| 16000 | backup | 20 | 342 (323-361) | 166 | 100 | 74 | 14.4 | 3390 | 393.5 |
+| 60 | reread | 20 | 38 (36-43) | 1 | 36 | same pass | 34.0 | 35 | - |
+| 60 | backup | 20 | 60 (56-74) | 1 | 5 | 53 | 33.7 | 39 | 1.5 |
+| 250 | reread | 20 | 44 (39-94) | 2 | 40 | same pass | 34.1 | 37 | - |
+| 250 | backup | 20 | 61 (57-76) | 1 | 6 | 53 | 32.7 | 46 | 6.2 |
+| 500 | reread | 20 | 53 (49-109) | 1 | 52 | same pass | 34.4 | 51 | - |
+| 500 | backup | 20 | 65 (59-138) | 1 | 9 | 53 | 33.6 | 60 | 12.3 |
+| 1000 | reread | 20 | 105 (99-119) | 1 | 104 | same pass | 34.7 | 98 | - |
+| 1000 | backup | 20 | 74 (66-86) | 1 | 14 | 56 | 33.5 | 111 | 24.6 |
+| 2000 | reread | 20 | 227 (216-235) | 1 | 224 | same pass | 33.8 | 221 | - |
+| 2000 | backup | 20 | 72 (62-81) | 2 | 13 | 55 | 33.9 | 238 | 49.2 |
+| 4000 | reread | 20 | 495 (475-517) | 1 | 492 | same pass | 34.1 | 482 | - |
+| 4000 | backup | 20 | 77 (74-139) | 2 | 21 | 56 | 33.6 | 519 | 98.4 |
+| 8000 | reread | 20 | 1268 (1229-1313) | 1 | 1265 | same pass | 28.2 | 1227 | - |
+| 8000 | backup | 20 | 93 (86-146) | 1 | 37 | 54 | 27.8 | 1290 | 196.7 |
+| 16000 | reread | 20 | 3329 (3209-3471) | 2 | 3326 | same pass | 17.0 | 3285 | - |
+| 16000 | backup | 20 | 148 (139-162) | 2 | 67 | 77 | 16.9 | 3399 | 393.5 |
 
 ### 0.5B, bf16, one L4
 
-4 runs (l4-bf16-1.json, l4-bf16-2.json, l4-bf16-3.json, l4-bf16-4.json), commit 67bdb63e8155. 320 crashes, 0 replies changed.
+4 runs (one-bf16-21.json, one-bf16-22.json, one-bf16-23.json, one-bf16-24.json), commit 15c4f9df95a2. 320 crashes, 0 replies changed.
 
 | tokens | mode | n | pause ms, median (min-max) | detect | restore or reread | first new token | tokens/s | first token of a chat, ms | backup MB |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 60 | reread | 20 | 189 (169-208) | 149 | 39 | same pass | 35.4 | 33 | - |
-| 60 | backup | 20 | 192 (182-228) | 153 | 7 | 32 | 34.3 | 38 | 0.7 |
-| 250 | reread | 20 | 197 (182-236) | 155 | 43 | same pass | 34.7 | 32 | - |
-| 250 | backup | 20 | 194 (179-263) | 153 | 7 | 32 | 34.3 | 41 | 3.1 |
-| 500 | reread | 20 | 191 (175-237) | 154 | 36 | same pass | 34.8 | 32 | - |
-| 500 | backup | 20 | 188 (178-211) | 150 | 8 | 29 | 35.1 | 38 | 6.2 |
-| 1000 | reread | 20 | 184 (171-262) | 150 | 32 | same pass | 34.8 | 32 | - |
-| 1000 | backup | 20 | 189 (173-242) | 150 | 9 | 29 | 34.4 | 43 | 12.3 |
-| 2000 | reread | 20 | 197 (187-246) | 149 | 47 | same pass | 34.9 | 42 | - |
-| 2000 | backup | 20 | 202 (181-243) | 156 | 15 | 29 | 34.3 | 53 | 24.6 |
-| 4000 | reread | 20 | 266 (247-337) | 152 | 115 | same pass | 35.0 | 106 | - |
-| 4000 | backup | 20 | 211 (193-226) | 154 | 23 | 29 | 34.0 | 125 | 49.2 |
-| 8000 | reread | 20 | 417 (392-490) | 159 | 259 | same pass | 34.7 | 249 | - |
-| 8000 | backup | 20 | 219 (203-241) | 156 | 33 | 30 | 34.2 | 288 | 98.4 |
-| 16000 | reread | 20 | 812 (776-844) | 157 | 653 | same pass | 34.8 | 650 | - |
-| 16000 | backup | 20 | 245 (230-269) | 157 | 56 | 31 | 34.4 | 720 | 196.9 |
+| 60 | reread | 20 | 46 (42-53) | 2 | 44 | same pass | 35.3 | 34 | - |
+| 60 | backup | 20 | 52 (49-68) | 1 | 5 | 45 | 34.5 | 43 | 0.7 |
+| 250 | reread | 20 | 48 (45-56) | 1 | 46 | same pass | 34.5 | 38 | - |
+| 250 | backup | 20 | 53 (49-64) | 1 | 5 | 45 | 33.8 | 44 | 3.1 |
+| 500 | reread | 20 | 51 (44-101) | 1 | 48 | same pass | 34.6 | 37 | - |
+| 500 | backup | 20 | 58 (53-124) | 1 | 7 | 49 | 33.8 | 43 | 6.2 |
+| 1000 | reread | 20 | 49 (45-117) | 1 | 47 | same pass | 34.8 | 38 | - |
+| 1000 | backup | 20 | 60 (55-74) | 1 | 9 | 49 | 33.9 | 47 | 12.3 |
+| 2000 | reread | 20 | 54 (49-128) | 1 | 52 | same pass | 34.9 | 46 | - |
+| 2000 | backup | 20 | 64 (60-72) | 2 | 13 | 49 | 34.0 | 58 | 24.6 |
+| 4000 | reread | 20 | 113 (108-160) | 1 | 111 | same pass | 34.4 | 110 | - |
+| 4000 | backup | 20 | 64 (58-76) | 1 | 13 | 49 | 34.0 | 133 | 49.2 |
+| 8000 | reread | 20 | 267 (253-322) | 1 | 264 | same pass | 34.0 | 254 | - |
+| 8000 | backup | 20 | 72 (68-87) | 1 | 20 | 49 | 33.7 | 292 | 98.4 |
+| 16000 | reread | 20 | 661 (644-762) | 1 | 657 | same pass | 34.4 | 656 | - |
+| 16000 | backup | 20 | 93 (84-164) | 2 | 38 | 50 | 33.6 | 715 | 196.9 |
 
 ### 1.5B, fp32, one L4
 
@@ -205,3 +205,191 @@ In reread mode one forward pass both rereads the chat and gives the next token, 
 | 4000 | backup | 10 | 247 (216-273) | 181 | 29 | 32 | 32.4 | 182 | 147.5 |
 | 16000 | reread | 10 | 934 (902-1004) | 186 | 742 | same pass | 32.9 | 739 | - |
 | 16000 | backup | 10 | 328 (286-361) | 197 | 86 | 32 | 32.6 | 829 | 590.1 |
+
+## Many chats at once
+
+All chats are being written when their worker is killed, just after a token of the last chat to get its eighth.
+The longest silence of a chat is the longest time without a token from its last one before the crash to its end.
+Stages are medians over all chats, in ms. "Ready" means that the backup is loaded, or that a chat without one has its room. The first new token includes waiting for other chats.
+Chats of one crash are not independent samples, so the number of crashes is what counts.
+
+### 0.5B, fp32, one L4, 250, 1,000 and 4,000 tokens mixed
+
+2 runs (many-fp32-mix-1.json, many-fp32-mix-2.json), commit 15c4f9df95a2, in 2 containers. 0 planned trials did not fit in the time.
+
+| chats | mode | crashes | longest silence ms: median chat | worst chat of a crash, median (highest) | tokens/s, all chats | the same, prompts included | backup MB | GPU MB added |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 15 | reread | 20 | 2529 | 3339 (3501) | 475 | 173 | - | 1852 |
+| 15 | backup | 20 | 313 | 418 (487) | 452 | 165 | 666 | 1940 |
+
+| chats | mode | prompt tokens | first new token after ms, median (min-max) | detect | ready to read or write | first new token | longest silence, median (max) |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 15 | reread | 250 | 295 (213-412) | 2 | 117 | 137 | 2517 (2540) |
+| 15 | reread | 1,000 | 829 (767-968) | 2 | 118 | 692 | 2517 (2540) |
+| 15 | reread | 4,000 | 3339 (3207-3501) | 2 | 118 | 3200 | 3339 (3501) |
+| 15 | backup | 250 | 234 (140-318) | 1 | 182 | 45 | 234 (318) |
+| 15 | backup | 1,000 | 307 (247-379) | 1 | 256 | 48 | 307 (379) |
+| 15 | backup | 4,000 | 417 (365-487) | 1 | 346 | 65 | 417 (487) |
+
+### 0.5B, fp32, one L4, 1,000 tokens each
+
+2 runs (many-fp32-1000-1.json, many-fp32-1000-2.json), commit 15c4f9df95a2, in 2 containers. 0 planned trials did not fit in the time.
+
+| chats | mode | crashes | longest silence ms: median chat | worst chat of a crash, median (highest) | tokens/s, all chats | the same, prompts included | backup MB | GPU MB added |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | reread | 20 | 101 | 101 (109) | 36 | 34 | - | 62 |
+| 1 | backup | 20 | 63 | 63 (72) | 35 | 33 | 26 | 110 |
+| 4 | reread | 20 | 459 | 459 (503) | 135 | 112 | - | 428 |
+| 4 | backup | 20 | 64 | 65 (82) | 126 | 104 | 104 | 358 |
+| 8 | reread | 20 | 965 | 965 (1018) | 270 | 190 | - | 886 |
+| 8 | backup | 20 | 89 | 89 (221) | 245 | 168 | 208 | 806 |
+| 16 | reread | 20 | 1903 | 1903 (1987) | 535 | 280 | - | 1560 |
+| 16 | backup | 20 | 206 | 207 (264) | 489 | 255 | 415 | 1648 |
+
+| chats | mode | prompt tokens | first new token after ms, median (min-max) | detect | ready to read or write | first new token | longest silence, median (max) |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | reread | 1,000 | 101 (94-109) | 1 | 2 | 96 | 101 (109) |
+| 1 | backup | 1,000 | 63 (58-72) | 1 | 8 | 53 | 63 (72) |
+| 4 | reread | 1,000 | 459 (434-503) | 2 | 7 | 444 | 459 (503) |
+| 4 | backup | 1,000 | 64 (58-82) | 3 | 22 | 40 | 64 (82) |
+| 8 | reread | 1,000 | 965 (904-1018) | 1 | 13 | 948 | 965 (1018) |
+| 8 | backup | 1,000 | 89 (82-221) | 2 | 36 | 53 | 89 (221) |
+| 16 | reread | 1,000 | 1903 (1814-1987) | 2 | 27 | 1864 | 1903 (1987) |
+| 16 | backup | 1,000 | 206 (148-264) | 1 | 75 | 113 | 206 (264) |
+
+### 0.5B, fp32, one L4, 4,000 tokens each
+
+2 runs (many-fp32-4000-1.json, many-fp32-4000-2.json), commit 15c4f9df95a2, in 2 containers. 0 planned trials did not fit in the time.
+
+| chats | mode | crashes | longest silence ms: median chat | worst chat of a crash, median (highest) | tokens/s, all chats | the same, prompts included | backup MB | GPU MB added |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | reread | 20 | 488 | 488 (551) | 35 | 28 | - | 406 |
+| 1 | backup | 20 | 77 | 77 (82) | 34 | 27 | 100 | 500 |
+| 4 | reread | 20 | 2057 | 2057 (2150) | 133 | 66 | - | 1706 |
+| 4 | backup | 20 | 114 | 114 (140) | 125 | 62 | 399 | 1366 |
+| 8 | reread | 20 | 4124 | 4124 (4218) | 260 | 85 | - | 3318 |
+| 8 | backup | 20 | 282 | 282 (408) | 246 | 81 | 798 | 3000 |
+| 16 | reread | 20 | 6186 | 8263 (8469) | 507 | 101 | - | 4336 |
+| 16 | backup | 20 | 449 | 540 (680) | 478 | 97 | 1596 | 4110 |
+
+| chats | mode | prompt tokens | first new token after ms, median (min-max) | detect | ready to read or write | first new token | longest silence, median (max) |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | reread | 4,000 | 488 (477-551) | 1 | 5 | 481 | 488 (551) |
+| 1 | backup | 4,000 | 77 (71-82) | 1 | 19 | 55 | 77 (82) |
+| 4 | reread | 4,000 | 2057 (1989-2150) | 1 | 15 | 2031 | 2057 (2150) |
+| 4 | backup | 4,000 | 114 (104-140) | 2 | 57 | 60 | 114 (140) |
+| 8 | reread | 4,000 | 4124 (4002-4218) | 1 | 43 | 4063 | 4124 (4218) |
+| 8 | backup | 4,000 | 282 (251-408) | 2 | 119 | 157 | 282 (408) |
+| 16 | reread | 4,000 | 6167 (4002-8469) | 2 | 2102 | 4061 | 6186 (8469) |
+| 16 | backup | 4,000 | 447 (252-680) | 1 | 360 | 107 | 449 (680) |
+
+### 0.5B, bf16, one L4, 250, 1,000 and 4,000 tokens mixed
+
+2 runs (many-bf16-mix-1.json, many-bf16-mix-2.json), commit 15c4f9df95a2, in 2 containers. 0 planned trials did not fit in the time.
+
+| chats | mode | crashes | longest silence ms: median chat | worst chat of a crash, median (highest) | tokens/s, all chats | the same, prompts included | backup MB | GPU MB added |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 15 | reread | 20 | 689 | 995 (1180) | 454 | 281 | - | 974 |
+| 15 | backup | 20 | 228 | 311 (354) | 432 | 265 | 333 | 1022 |
+
+| chats | mode | prompt tokens | first new token after ms, median (min-max) | detect | ready to read or write | first new token | longest silence, median (max) |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 15 | reread | 250 | 99 (82-334) | 2 | 61 | 36 | 685 (706) |
+| 15 | reread | 1,000 | 311 (257-497) | 1 | 62 | 248 | 685 (706) |
+| 15 | reread | 4,000 | 995 (942-1180) | 1 | 62 | 927 | 995 (1180) |
+| 15 | backup | 250 | 112 (100-149) | 1 | 70 | 42 | 124 (149) |
+| 15 | backup | 1,000 | 228 (159-268) | 1 | 136 | 52 | 228 (268) |
+| 15 | backup | 4,000 | 310 (283-354) | 1 | 256 | 53 | 310 (354) |
+
+### 0.5B, bf16, one L4, 1,000 tokens each
+
+2 runs (many-bf16-1000-1.json, many-bf16-1000-2.json), commit 15c4f9df95a2, in 2 containers. 0 planned trials did not fit in the time.
+
+| chats | mode | crashes | longest silence ms: median chat | worst chat of a crash, median (highest) | tokens/s, all chats | the same, prompts included | backup MB | GPU MB added |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | reread | 20 | 49 | 49 (54) | 35 | 35 | - | 56 |
+| 1 | backup | 20 | 60 | 60 (69) | 34 | 34 | 13 | 56 |
+| 4 | reread | 20 | 111 | 111 (133) | 133 | 130 | - | 202 |
+| 4 | backup | 20 | 63 | 63 (132) | 122 | 115 | 52 | 176 |
+| 8 | reread | 20 | 232 | 232 (246) | 262 | 240 | - | 362 |
+| 8 | backup | 20 | 79 | 79 (95) | 239 | 215 | 104 | 428 |
+| 16 | reread | 20 | 511 | 511 (556) | 519 | 422 | - | 956 |
+| 16 | backup | 20 | 117 | 117 (144) | 482 | 383 | 208 | 914 |
+
+| chats | mode | prompt tokens | first new token after ms, median (min-max) | detect | ready to read or write | first new token | longest silence, median (max) |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | reread | 1,000 | 48 (44-54) | 1 | 5 | 41 | 49 (54) |
+| 1 | backup | 1,000 | 60 (55-69) | 1 | 9 | 48 | 60 (69) |
+| 4 | reread | 1,000 | 111 (106-133) | 2 | 9 | 99 | 111 (133) |
+| 4 | backup | 1,000 | 63 (56-132) | 2 | 21 | 40 | 63 (132) |
+| 8 | reread | 1,000 | 232 (226-246) | 1 | 14 | 217 | 232 (246) |
+| 8 | backup | 1,000 | 79 (74-95) | 3 | 31 | 47 | 79 (95) |
+| 16 | reread | 1,000 | 511 (498-556) | 1 | 19 | 489 | 511 (556) |
+| 16 | backup | 1,000 | 117 (106-144) | 1 | 53 | 65 | 117 (144) |
+
+### 0.5B, bf16, one L4, 4,000 tokens each
+
+2 runs (many-bf16-4000-1.json, many-bf16-4000-2.json), commit 15c4f9df95a2, in 2 containers. 0 planned trials did not fit in the time.
+
+| chats | mode | crashes | longest silence ms: median chat | worst chat of a crash, median (highest) | tokens/s, all chats | the same, prompts included | backup MB | GPU MB added |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | reread | 20 | 113 | 113 (122) | 35 | 34 | - | 216 |
+| 1 | backup | 20 | 63 | 63 (77) | 35 | 33 | 50 | 264 |
+| 4 | reread | 20 | 536 | 536 (614) | 134 | 107 | - | 942 |
+| 4 | backup | 20 | 84 | 85 (140) | 123 | 99 | 200 | 780 |
+| 8 | reread | 20 | 1104 | 1104 (1129) | 265 | 173 | - | 1840 |
+| 8 | backup | 20 | 131 | 131 (271) | 240 | 157 | 399 | 1668 |
+| 16 | reread | 20 | 1669 | 2289 (2331) | 498 | 242 | - | 2314 |
+| 16 | backup | 20 | 308 | 375 (417) | 479 | 227 | 798 | 2128 |
+
+| chats | mode | prompt tokens | first new token after ms, median (min-max) | detect | ready to read or write | first new token | longest silence, median (max) |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | reread | 4,000 | 113 (107-122) | 1 | 3 | 107 | 113 (122) |
+| 1 | backup | 4,000 | 63 (60-77) | 1 | 13 | 48 | 63 (77) |
+| 4 | reread | 4,000 | 536 (511-614) | 1 | 12 | 525 | 536 (614) |
+| 4 | backup | 4,000 | 84 (76-140) | 3 | 36 | 49 | 84 (140) |
+| 8 | reread | 4,000 | 1104 (1043-1129) | 1 | 21 | 1083 | 1104 (1129) |
+| 8 | backup | 4,000 | 131 (117-271) | 1 | 64 | 67 | 131 (271) |
+| 16 | reread | 4,000 | 1668 (1052-2331) | 1 | 616 | 1088 | 1669 (2331) |
+| 16 | backup | 4,000 | 261 (119-417) | 1 | 193 | 66 | 308 (417) |
+
+### Changed replies
+
+| run | compared | mode | replies | changed | gap between the two best logits there |
+|---|---|---|---:|---:|---:|
+| 0.5B, fp32, one L4, 250, 1,000 and 4,000 tokens mixed | written with others, against alone | reread | 30 | 0 | - |
+| 0.5B, fp32, one L4, 250, 1,000 and 4,000 tokens mixed | written with others, against alone | backup | 30 | 0 | - |
+| 0.5B, fp32, one L4, 250, 1,000 and 4,000 tokens mixed | written with others twice, no crash | reread | 150 | 0 | - |
+| 0.5B, fp32, one L4, 250, 1,000 and 4,000 tokens mixed | written with others twice, no crash | backup | 150 | 0 | - |
+| 0.5B, fp32, one L4, 250, 1,000 and 4,000 tokens mixed | crash, against no crash | reread | 300 | 0 | - |
+| 0.5B, fp32, one L4, 250, 1,000 and 4,000 tokens mixed | crash, against no crash | backup | 300 | 0 | - |
+| 0.5B, fp32, one L4, 1,000 tokens each | written with others, against alone | reread | 58 | 0 | - |
+| 0.5B, fp32, one L4, 1,000 tokens each | written with others, against alone | backup | 58 | 0 | - |
+| 0.5B, fp32, one L4, 1,000 tokens each | written with others twice, no crash | reread | 290 | 0 | - |
+| 0.5B, fp32, one L4, 1,000 tokens each | written with others twice, no crash | backup | 290 | 0 | - |
+| 0.5B, fp32, one L4, 1,000 tokens each | crash, against no crash | reread | 580 | 0 | - |
+| 0.5B, fp32, one L4, 1,000 tokens each | crash, against no crash | backup | 580 | 0 | - |
+| 0.5B, fp32, one L4, 4,000 tokens each | written with others, against alone | reread | 58 | 0 | - |
+| 0.5B, fp32, one L4, 4,000 tokens each | written with others, against alone | backup | 58 | 0 | - |
+| 0.5B, fp32, one L4, 4,000 tokens each | written with others twice, no crash | reread | 290 | 0 | - |
+| 0.5B, fp32, one L4, 4,000 tokens each | written with others twice, no crash | backup | 290 | 0 | - |
+| 0.5B, fp32, one L4, 4,000 tokens each | crash, against no crash | reread | 580 | 0 | - |
+| 0.5B, fp32, one L4, 4,000 tokens each | crash, against no crash | backup | 580 | 0 | - |
+| 0.5B, bf16, one L4, 250, 1,000 and 4,000 tokens mixed | written with others, against alone | reread | 30 | 9 | 0 to 0.25 |
+| 0.5B, bf16, one L4, 250, 1,000 and 4,000 tokens mixed | written with others, against alone | backup | 30 | 9 | 0 to 0.25 |
+| 0.5B, bf16, one L4, 250, 1,000 and 4,000 tokens mixed | written with others twice, no crash | reread | 150 | 0 | - |
+| 0.5B, bf16, one L4, 250, 1,000 and 4,000 tokens mixed | written with others twice, no crash | backup | 150 | 0 | - |
+| 0.5B, bf16, one L4, 250, 1,000 and 4,000 tokens mixed | crash, against no crash | reread | 300 | 80 | 0 to 0.25 |
+| 0.5B, bf16, one L4, 250, 1,000 and 4,000 tokens mixed | crash, against no crash | backup | 300 | 0 | - |
+| 0.5B, bf16, one L4, 1,000 tokens each | written with others, against alone | reread | 58 | 19 | 0 to 0.125 |
+| 0.5B, bf16, one L4, 1,000 tokens each | written with others, against alone | backup | 58 | 21 | 0 to 0.125 |
+| 0.5B, bf16, one L4, 1,000 tokens each | written with others twice, no crash | reread | 290 | 47 | 0 to 0.125 |
+| 0.5B, bf16, one L4, 1,000 tokens each | written with others twice, no crash | backup | 290 | 0 | - |
+| 0.5B, bf16, one L4, 1,000 tokens each | crash, against no crash | reread | 580 | 218 | 0 to 0.25 |
+| 0.5B, bf16, one L4, 1,000 tokens each | crash, against no crash | backup | 580 | 0 | - |
+| 0.5B, bf16, one L4, 4,000 tokens each | written with others, against alone | reread | 58 | 19 | 0 to 0.25 |
+| 0.5B, bf16, one L4, 4,000 tokens each | written with others, against alone | backup | 58 | 19 | 0 to 0.25 |
+| 0.5B, bf16, one L4, 4,000 tokens each | written with others twice, no crash | reread | 290 | 62 | 0 to 0.125 |
+| 0.5B, bf16, one L4, 4,000 tokens each | written with others twice, no crash | backup | 290 | 0 | - |
+| 0.5B, bf16, one L4, 4,000 tokens each | crash, against no crash | reread | 580 | 139 | 0 to 0.125 |
+| 0.5B, bf16, one L4, 4,000 tokens each | crash, against no crash | backup | 580 | 0 | - |
