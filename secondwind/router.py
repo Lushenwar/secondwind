@@ -201,6 +201,12 @@ class Chat(Reply):
             self._router._step()
         return self.unread.popleft()[1]
 
+    def take(self):
+        """The tokens that arrived since the last read, without waiting. More may follow until `done`."""
+        tokens = [token for _, token in self.unread]
+        self.unread.clear()
+        return tokens
+
     def close(self):
         """Stop writing it. Tokens that were not read yet are gone, the other chats go on."""
         self._read = True
@@ -398,6 +404,21 @@ class Router:
             yield decoder.push(token)
         yield decoder.finish()
 
+    def poll(self, timeout=0, wake=()):
+        """Move everything forward, for a caller that also has other things to do. Read the chats with `take`.
+
+        Waits for something to happen, but at most `timeout` or CHECK_EVERY seconds, and only until one of the
+        `wake` files can be read. Call it all the time, also without any chats: it replaces dead workers too.
+        """
+        self._advance()
+        self._worker_for_chats()  # So that active_pid is known before the first chat.
+        self._listen(timeout, wake)
+        # Only what is here by now: a fast worker could keep this going for long.
+        for _ in range(sum(len(worker.messages) + worker.dead for worker in self.workers)):
+            self._act()
+            self._advance()
+        self._worker_for_chats()
+
     # --- Events -------------------------------------------------------------------------------
 
     def _catch_up(self):
@@ -422,6 +443,9 @@ class Router:
     def _step(self):
         """Send what can be sent, then wait for one message and act on it."""
         self._advance()
+        self._act()
+
+    def _act(self):
         worker, message = self._next_event()
         if message is None:
             self._bury(worker)
@@ -446,23 +470,9 @@ class Router:
         """Return (worker, message), or (worker, None) once the worker is dead."""
         if self._closed:
             raise ReplyFailed("The router was closed")
-        while True:
-            for worker in self.workers:
-                worker.flush()
-            unread = any(worker.messages or worker.dead for worker in self.workers)
-            waiting = self._dying or any(worker.unsent for worker in self.workers)  # For room in a pipe.
-            ready = wait([sign for worker in self.workers for sign in worker.signs],
-                         timeout=0 if unread else REAP_EVERY if waiting else CHECK_EVERY)
-            self._kill_stuck_workers()
-            for worker in self.workers:
-                if not worker.dead and any(sign in ready for sign in worker.signs):
-                    worker.read()
-            if any(worker.messages or worker.dead for worker in self.workers):
-                break
-            if self._dying:
-                self._reap_dying()
-                if self._free_slots():
-                    self._advance()  # Nobody else may come by to fill it.
+        self._listen(CHECK_EVERY)
+        while not self._has_event():
+            self._listen(CHECK_EVERY)
         # The standby has little to say. It must not go unheard because the active one always talks.
         worker = min((worker for worker in self.workers if worker.messages or worker.dead),
                      key=lambda worker: worker is self._active)
@@ -477,6 +487,25 @@ class Router:
             worker.watch = DeathWatch(worker.lock)
             self._notify(f"worker {worker.pid} is ready")
         return worker, message
+
+    def _has_event(self):
+        return any(worker.messages or worker.dead for worker in self.workers)
+
+    def _listen(self, timeout, wake=()):
+        """Wait up to `timeout` seconds for a sign from a worker, and take in what it sent."""
+        for worker in self.workers:
+            worker.flush()
+        waiting = self._dying or any(worker.unsent for worker in self.workers)  # For room in a pipe.
+        ready = wait([*wake, *(sign for worker in self.workers for sign in worker.signs)],
+                     timeout=0 if self._has_event() else min(timeout, REAP_EVERY if waiting else CHECK_EVERY))
+        self._kill_stuck_workers()
+        for worker in self.workers:
+            if not worker.dead and any(sign in ready for sign in worker.signs):
+                worker.read()
+        if self._dying and not self._has_event():
+            self._reap_dying()
+            if self._free_slots():
+                self._advance()  # Nobody else may come by to fill it.
 
     def _handle(self, worker, message):
         if isinstance(message, Ready):
