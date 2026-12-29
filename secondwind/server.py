@@ -46,7 +46,8 @@ DEFAULT_SYSTEM = "You are a helpful assistant."
 ROLES = {"system": "system", "developer": "system", "user": "user", "assistant": "assistant"}
 # Replies are always greedy, so these may only have the value that changes nothing.
 GREEDY = {"temperature": 0, "top_p": 1, "n": 1, "presence_penalty": 0, "frequency_penalty": 0}
-FIELDS = {"model", "messages", "max_completion_tokens", "max_tokens", "stream", "stream_options", "user", *GREEDY}
+FIELDS = {"model", "messages", "max_completion_tokens", "max_tokens", "stream", "stream_options", "user",
+          "ignore_eos", *GREEDY}
 ROUTES = {"/v1/chat/completions": "POST", "/v1/models": "GET", "/health": "GET"}
 
 
@@ -145,8 +146,9 @@ def check_fields(request, model):
             raise ApiError(400, f"{name} must be an integer of at least 1", name)
     if "max_completion_tokens" in request and "max_tokens" in request:
         raise ApiError(400, "Give either max_completion_tokens or max_tokens, not both", "max_tokens")
-    if not isinstance(request.get("stream", False), bool):
-        raise ApiError(400, "stream must be true or false", "stream")
+    for name in ("stream", "ignore_eos"):
+        if not isinstance(request.get(name, False), bool):
+            raise ApiError(400, f"{name} must be true or false", name)
     if "stream_options" in request:
         options = request["stream_options"]
         if not request.get("stream"):
@@ -196,8 +198,9 @@ class ChatFormat:
 class Job:
     """One chat between its HTTP thread and the router's thread."""
 
-    def __init__(self, prompt_ids, limit, user):
+    def __init__(self, prompt_ids, limit, user, stop_ids):
         self.prompt_ids, self.limit, self.user = prompt_ids, limit, user
+        self.stop_ids = stop_ids  # none if the reply must go on until its limit
         self.chat = None  # only for the router's thread
         self.events = queue.SimpleQueue()  # lists of tokens, then None or the ApiError that ended it
 
@@ -205,9 +208,9 @@ class Job:
 class RouterThread(threading.Thread):
     """Makes all calls to the router. The other methods may be called from any thread."""
 
-    def __init__(self, router, stop_ids, max_open):
+    def __init__(self, router, max_open):
         super().__init__(name="router", daemon=True)
-        self._router, self._stop_ids, self._max_open = router, stop_ids, max_open
+        self._router, self._max_open = router, max_open
         self._orders = queue.SimpleQueue()  # (what to do, job)
         self._wake, self._waker = os.pipe()
         os.set_blocking(self._wake, False)
@@ -298,7 +301,7 @@ class RouterThread(threading.Thread):
     def _start_chat(self, job):
         # The router knows one stop token. _deliver looks for the others.
         try:
-            job.chat = self._router.submit(job.prompt_ids, job.limit, next(iter(self._stop_ids), None), user=job.user)
+            job.chat = self._router.submit(job.prompt_ids, job.limit, next(iter(job.stop_ids), None), user=job.user)
         except ReplyFailed as error:
             self._finish(job, ApiError(500, str(error)))
 
@@ -311,7 +314,7 @@ class RouterThread(threading.Thread):
         """Pass on what is new. Never waits for the client."""
         tokens, over, error = job.chat.take(), job.chat.done, job.chat.error
         for number, token in enumerate(tokens):
-            if token in self._stop_ids:
+            if token in job.stop_ids:
                 tokens, over, error = tokens[:number + 1], True, None
                 job.chat.close()
                 break
@@ -423,7 +426,7 @@ class Handler(BaseHTTPRequestHandler):
         if limit > room:
             raise ApiError(400, f"The prompt has {len(prompt_ids)} tokens and the reply may have {limit}, but both"
                                 f" together must fit in {api.context}", "messages", "context_length_exceeded")
-        job = Job(prompt_ids, limit, request.get("user"))
+        job = Job(prompt_ids, limit, request.get("user"), () if request.get("ignore_eos") else api.stop_ids)
         api.chats.submit(job)
         try:
             if request.get("stream"):
@@ -453,7 +456,7 @@ class Handler(BaseHTTPRequestHandler):
             if isinstance(event, ApiError):
                 raise event
             job.count += len(event)
-            if event[-1] in api.stop_ids:
+            if event[-1] in job.stop_ids:
                 reason = "stop"
                 event = event[:-1]
             yield "".join(decoder.push(token) for token in event), None
@@ -591,7 +594,7 @@ class Server:
         self.tokenizer, self.model, self.context = tokenizer, model, context
         self.stop_ids, self.created = tuple(stop_ids), int(time.time())
         self.format = ChatFormat(tokenizer)
-        self.chats = RouterThread(router, self.stop_ids, max_open)
+        self.chats = RouterThread(router, max_open)
         self._port, self._http = port, None
 
     @property

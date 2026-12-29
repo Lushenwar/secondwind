@@ -115,8 +115,8 @@ def varied_model():
 
 
 @lru_cache(None)
-def reference(prompt, limit):
-    """Tokens of the uninterrupted reply, stop token included.
+def reference(prompt, limit, ends=STOP_IDS):
+    """Tokens of the uninterrupted reply, which is over after any token in `ends`.
 
     Batching may round differently on another CPU. That cannot change a reply whose best token always
     leads clearly, so only such prompts are allowed here.
@@ -125,7 +125,7 @@ def reference(prompt, limit):
     torch.set_num_threads(1)  # Much faster with a model this small.
     tokens, logits = run(varied_model(), list(prompt), limit)
     torch.set_num_threads(threads)
-    end = next((place + 1 for place, token in enumerate(tokens) if token in STOP_IDS), limit)
+    end = next((place + 1 for place, token in enumerate(tokens) if token in ends), limit)
     assert min(map(top2_gap, logits[:end])) >= 0.01, "choose another prompt"
     text = visible(tokens[:end])
     assert text == visible([*tokens[:end], ord("!")])[:-1], "choose a reply that does not end inside a character"
@@ -134,8 +134,9 @@ def reference(prompt, limit):
 
 def expected(body):
     """(text, finish_reason, completion_tokens) from generate() on the prompt that we built ourselves."""
-    tokens = reference(tuple(prompt_of(body)), body["max_completion_tokens"])
-    return visible(tokens), "stop" if tokens[-1] in STOP_IDS else "length", len(tokens)
+    ends = () if body.get("ignore_eos") else STOP_IDS
+    tokens = reference(tuple(prompt_of(body)), body["max_completion_tokens"], ends)
+    return visible(tokens), "stop" if tokens[-1] in ends else "length", len(tokens)
 
 
 LIMIT = 60
@@ -485,6 +486,23 @@ def test_sixteen_clients_at_once(crash_server, kills):
         assert len(crash_server.test_router.deaths[0].recoveries) == MAX_CHATS
 
 
+@BOTH_WAYS
+@pytest.mark.parametrize("kills", [[], [[1, "sent", 20]], [[1, "sent", 25]], [[1, "half_body", 25]], [[1, "sent", 40]],
+                                   [[1, "sent", 20], [2, "unsent", 40]]],
+                         ids=["no_kill", "before_the_end_token", "after_sending_it", "while_sending_it", "past_it",
+                              "before_and_past_it"])
+def test_ignore_eos_goes_on_to_the_limit(crash_server, kills, how):
+    """The model writes its end token at 25 and more text after it. The usage also counts tokens without text."""
+    normal = number(STOPPED[0], **how)
+    body = {**normal, "ignore_eos": True}
+    assert reference(tuple(prompt_of(body)), LIMIT, ())[25] in STOP_IDS
+    text, finish, count = expected(body)
+    assert (finish, count) == ("length", LIMIT) and len(text) > len(expected(normal)[0])
+    plan(prompt_of(body), *kills)
+    check(Call(crash_server, body), (text, finish, count))
+    check_recoveries(crash_server, len(kills))
+
+
 def test_health_answers_while_no_worker_can_write(crash_server):
     """Both workers are dead, so the recovery has to wait for a new process to load the model."""
     body = number(FULL[2], **STREAM)
@@ -589,6 +607,14 @@ def test_text_finish_reason_and_usage(server, command, limit, reply, how):
         assert "\ufffd" not in call.text
 
 
+@BOTH_WAYS
+@pytest.mark.parametrize("command", ["say Hello", "halt Hello"])  # each of the two stop tokens
+def test_ignore_eos(server, command, how):
+    check(Call(server, ask(command, 9, ignore_eos=True, **how)), ("Hello", "length", 9))
+    for off in ({"ignore_eos": False}, {"ignore_eos": None}, {}):
+        check(Call(server, ask(command, 9, **off, **how)), ("Hello", "stop", 6))
+
+
 def test_max_tokens_is_the_older_name(server):
     check(Call(server, ask("loop ab", max_tokens=3)), ("aba", "length", 3))
 
@@ -672,6 +698,7 @@ BAD = [
     *[({name: value}, name) for name in ("max_tokens", "max_completion_tokens") for value in (0, -1, True, 1.5, "5", [5])],
     ({"max_tokens": 5, "max_completion_tokens": 5}, "max_"),
     ({"stream": 1}, "stream"), ({"stream": "true"}, "stream"), ({"stream": []}, "stream"),
+    ({"ignore_eos": 1}, "ignore_eos"), ({"ignore_eos": "true"}, "ignore_eos"),
     ({"stream_options": {"include_usage": True}}, "stream_options"),
     ({"stream": False, "stream_options": {"include_usage": True}}, "stream_options"),
     ({"stream": True, "stream_options": True}, "stream_options"),
