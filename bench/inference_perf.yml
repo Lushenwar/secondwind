@@ -1,0 +1,15 @@
+# Benchmark the HTTP server with inference-perf. See "Benchmark with inference-perf" in the README.
+api: {type: chat, streaming: true}
+data:
+  type: random
+  input_distribution: {type: fixed, mean: 50, min: 50, max: 50}
+  output_distribution: {type: fixed, mean: 100, min: 100, max: 100}
+load:
+  type: concurrent
+  num_workers: 1
+  base_seed: 1  # the same prompts in every run
+  stages: [{num_requests: 8, concurrency_level: 4}]
+server: {type: vllm, base_url: "http://127.0.0.1:8000", model_name: Qwen2.5-0.5B, ignore_eos: true}
+tokenizer: {pretrained_model_name_or_path: models/Qwen2.5-0.5B}
+report: {request_lifecycle: {summary: true, per_request: true}}
+storage: {local_storage: {path: results/inference-perf}}

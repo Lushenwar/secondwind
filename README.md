@@ -102,8 +102,49 @@ for chunk in client.chat.completions.create(model="Qwen2.5-0.5B", stream=True, m
 
 - It listens on 127.0.0.1 only and has no login.
 - Replies are always the most likely one. `temperature` may be left out or 0. Options that would change the reply, such as `stop`, `seed` or `tools`, are refused with an error instead of being ignored.
+- With `"ignore_eos": true`, a reply goes on past the end token until `max_tokens`, also after a crash. The default is `false`. End tokens are counted in the usage but not shown. In the Python client, pass it as `extra_body={"ignore_eos": True}`.
 - Up to 16 chats are written together and more wait, up to 64 in all. A chat ends when its client disconnects.
 - Qwen2.5-0.5B is a small base model, not tuned for chat. Expect simple answers that often run on to the token limit.
+
+### Benchmark with inference-perf
+
+[inference-perf](https://github.com/kubernetes-sigs/inference-perf) works with the server as it is. Start the server in one terminal:
+
+```bash
+.venv/bin/python -m secondwind.server --port 8000
+```
+
+and the benchmark in another, also from this folder:
+
+```bash
+inference-perf --config_file bench/inference_perf.yml
+```
+
+It sends 8 requests, 4 at a time, with 50 random prompt tokens and exactly 100 reply tokens each. The report is written to `results/inference-perf`. To kill the worker while it writes the first 4 replies, start this in a third terminal just before the benchmark:
+
+```bash
+until curl -s localhost:8000/health | grep -q '"chats": 4'; do sleep 0.1; done
+sleep 10
+kill -9 $(curl -s localhost:8000/health | grep -oP '"active_pid": \K[0-9]+')
+```
+
+**These numbers are from a laptop CPU** (Snapdragon, 10 cores, WSL2) with Qwen2.5-0.5B in fp32, and say nothing about a GPU. Each is the median of 3 runs, with the lowest and highest in brackets:
+
+| | no kill | worker killed mid-stream |
+|---|---:|---:|
+| finished / failed requests | 8 / 0 | 8 / 0 |
+| reply tokens, of 800 asked for | 800 | 800 |
+| output tokens per second | 12.8 (11.7-13.5) | 11.7 (10.3-13.6) |
+| mean time to first token | 3.3 s (2.7-4.0) | 2.1 s (1.9-2.6) |
+| median time between tokens | 228 ms (199-235) | 235 ms (202-247) |
+| pause of the 4 replies at the kill | - | 1.2 s (0.8-1.6) |
+
+- Every kill hit 4 replies after 25 to 40 of their 100 tokens. All 48 replies of the 6 runs have the full length, and the text after a kill is the same as without one.
+- The runs differ too much to compare the speed of the two columns. The first token comes before the kill or long after it, so that difference is noise.
+- The pause is measured from the token times in `per_request_lifecycle_metrics.json`. The longest gap in the summary is no use for it: even without a kill it is about 2 seconds, because all replies wait while a new prompt is read.
+- `token_count_mismatches` is 2 in every run, with or without a kill. inference-perf counts the tokens of the text again, and random text does not always split into the same tokens. `ignore_eos_shortfalls`, the replies that ended too early, is 0.
+
+Measured with inference-perf 0.7.1 plus later changes from its main branch (867ee5d).
 
 ## Results
 
