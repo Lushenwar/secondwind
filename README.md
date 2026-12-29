@@ -135,12 +135,11 @@ kill -9 $(curl -s localhost:8000/health | grep -oP '"active_pid": \K[0-9]+')
 | finished / failed requests | 8 / 0 | 8 / 0 |
 | reply tokens, of 800 asked for | 800 | 800 |
 | output tokens per second | 12.8 (11.7-13.5) | 11.7 (10.3-13.6) |
-| mean time to first token | 3.3 s (2.7-4.0) | 2.1 s (1.9-2.6) |
 | median time between tokens | 228 ms (199-235) | 235 ms (202-247) |
 | pause of the 4 replies at the kill | - | 1.2 s (0.8-1.6) |
 
 - Every kill hit 4 replies after 25 to 40 of their 100 tokens. All 48 replies of the 6 runs have the full length, and the text after a kill is the same as without one.
-- The runs differ too much to compare the speed of the two columns. The first token comes before the kill or long after it, so that difference is noise.
+- The runs differ too much to compare the speed of the two columns.
 - The pause is measured from the token times in `per_request_lifecycle_metrics.json`. The longest gap in the summary is no use for it: even without a kill it is about 2 seconds, because all replies wait while a new prompt is read.
 - `token_count_mismatches` is 2 in every run, with or without a kill. inference-perf counts the tokens of the text again, and random text does not always split into the same tokens. `ignore_eos_shortfalls`, the replies that ended too early, is 0.
 
